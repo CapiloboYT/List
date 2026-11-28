@@ -75,7 +75,12 @@ function createWriter(storage) {
 async function restoreLibrary(storage, items) {
   const snapshot = encode(items);
   const previous = await storage.getItem(V2_KEY);
-  if (previous != null) await storage.setItem('@animelist/before_restore_v2', previous);
+  if (previous != null) {
+    await storage.setItem('@animelist/before_restore_v2', previous);
+    let valid = false;
+    try { decode(previous); valid = true; } catch { /* Keep corrupted raw data separately. */ }
+    if (valid) await storage.setItem(RECOVERY_KEY, previous);
+  }
   await storage.setItem(V2_KEY, snapshot);
 }
 function progress(item) { return item.seasons.reduce((n,s) => n + s.episodesWatched, 0); }

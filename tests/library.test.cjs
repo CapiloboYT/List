@@ -85,6 +85,13 @@ test('restore keeps original raw data, including corrupted data, for recovery', 
   const storage = memory({ [L.V2_KEY]: 'corrupt' }); await L.restoreLibrary(storage, seed);
   assert.equal(storage.data.get('@animelist/before_restore_v2'), 'corrupt'); assert.equal(L.decode(storage.data.get(L.V2_KEY)).length, 1);
 });
+test('import can be undone through the previous local backup', async () => {
+  const previous = L.encode(seed);
+  const storage = memory({ [L.V2_KEY]: previous });
+  await L.restoreLibrary(storage, []);
+  assert.deepEqual(L.decode(storage.data.get(L.V2_KEY)), []);
+  assert.equal(storage.data.get(L.RECOVERY_KEY), previous);
+});
 test('AniList import retains real cover and synopsis, stripping HTML', () => {
   const item = L.fromAniList({ id: 123, title: { romaji: 'Anime' }, episodes: 24, coverImage: { large: 'https://example.com/image.jpg' }, genres: ['Aventura'], description: '<b>Hola</b><br>mundo &amp; más' });
   assert.equal(item.coverImage, 'https://example.com/image.jpg'); assert.equal(item.synopsis, 'Hola\nmundo & más'); assert.equal(item.aniListId, 123); assert.equal(item.seasons[0].totalEpisodes, 24);

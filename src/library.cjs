@@ -14,7 +14,9 @@ function normalizeSeason(raw, i) {
 function normalizeItem(raw, index) {
   if (!raw || typeof raw !== 'object' || typeof raw.title !== 'string' || !raw.title.trim()) throw new Error(`Serie ${index + 1} sin título válido.`);
   // v1 only stored a single episode counter. Preserve it as season 1; never guess later seasons.
-  const seasons = Array.isArray(raw.seasons) && raw.seasons.length ? raw.seasons.map(normalizeSeason) : [normalizeSeason({ episodesWatched: raw.episodesWatched, totalEpisodes: raw.totalEpisodes }, 0)];
+  const legacyTotal = raw.totalEpisodes == null || raw.totalEpisodes === '' ? null : integer(raw.totalEpisodes) || null;
+  // v1 allowed watched > total. Keep all watched episodes during migration, extending the old total if needed.
+  const seasons = Array.isArray(raw.seasons) && raw.seasons.length ? raw.seasons.map(normalizeSeason) : [normalizeSeason({ episodesWatched: raw.episodesWatched, totalEpisodes: legacyTotal == null ? null : Math.max(legacyTotal, integer(raw.episodesWatched)) }, 0)];
   if (new Set(seasons.map(s => s.id)).size !== seasons.length) throw new Error('Temporadas con identificadores duplicados.');
   const score = raw.score == null || raw.score === '' ? null : Number(raw.score);
   const next = raw.nextSeason && typeof raw.nextSeason === 'object' ? raw.nextSeason : {};

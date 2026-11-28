@@ -15,6 +15,13 @@ test('v1 migration preserves IDs, title, status, score and progress in season 1'
 test('empty saved v1 stays empty instead of reloading seeds', async () => {
   assert.deepEqual((await L.loadLibrary(memory({ [L.V1_KEY]: '[]' }), seed)).library, []);
 });
+test('v1 over-counted progress is preserved instead of silently losing episodes', async () => {
+  const storage = memory({ [L.V1_KEY]: JSON.stringify([{ ...seed[0], episodesWatched: 24, totalEpisodes: 12 }]) });
+  const result = await L.loadLibrary(storage, []);
+  assert.equal(result.library[0].seasons[0].episodesWatched, 24);
+  assert.equal(result.library[0].seasons[0].totalEpisodes, 24);
+  assert.equal(L.decode(storage.data.get(L.V2_KEY))[0].seasons[0].episodesWatched, 24);
+});
 test('v2 wins over v1 and migration is idempotent', async () => {
   const storage = memory({ [L.V1_KEY]: JSON.stringify(seed), [L.V2_KEY]: L.encode([]) });
   assert.deepEqual((await L.loadLibrary(storage, seed)).library, []);

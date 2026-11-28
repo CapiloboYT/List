@@ -52,8 +52,6 @@ function Main() {
     try {
       const result = await loadLibrary(AsyncStorage, initialAnime);
       showLibrary(result.library); setLoaded(true);
-      await syncReminders(result.library);
-      await syncReminders(result.library);
       if (result.migrated) setNotice('Biblioteca v1 recuperada. Tu progreso anterior está en Temporada 1.');
       await syncReminders(result.library);
     } catch (e) { setLoadError(`No se pudo abrir la biblioteca. Tus datos no se han sobrescrito. ${e.message}`); }

@@ -1,0 +1,73 @@
+# AnimeList Android v2
+
+Biblioteca personal de anime y series, con diseño oscuro, basada en la v1 facilitada por el usuario. Conserva los 78 títulos iniciales y el identificador Android `com.semidan.animelist`.
+
+## Funciones
+
+- Buscar anime en AniList e importar su portada real y sinopsis.
+- Abrir fichas individuales, asignar una nota de 0 a 10 y editar sinopsis.
+- Temporadas independientes: nombre, episodios vistos y total opcional; botones para avanzar o retroceder un episodio.
+- Fecha manual de próxima temporada, con aviso local opcional a las 09:00 del teléfono.
+- Guardado local, copia local de la versión anterior y exportación/importación de archivos JSON.
+- APK autónomo generado con Expo prebuild y Gradle: no requiere Expo Go, servidor de desarrollo ni cuenta Expo.
+
+Los títulos de la v1 no contienen identificadores AniList. Para evitar asignar portadas equivocadas, abre la ficha → **Elegir portada y sinopsis en AniList**, busca el título y confirma el resultado correcto. Vincular datos conserva tus temporadas, título, notas y avisos. Los nuevos resultados de búsqueda ya incluyen portada y sinopsis. AniList puede devolver sinopsis en inglés y no incluye todas las series de imagen real.
+
+## Descargar el APK desde GitHub
+
+1. Entra con tu cuenta en https://github.com/CapiloboYT/List/actions.
+2. Abre una ejecución de **Android APK** del último cambio en `main`.
+3. Espera a que termine correctamente; una ejecución fallida no produce APK.
+4. En **Artifacts**, descarga `AnimeList-Android-<commit>`. El ZIP contiene `AnimeList-Android.apk` y su suma SHA-256.
+5. Extrae el ZIP en Android y abre el APK. Si Android lo solicita, permite a la aplicación desde la que abres el archivo instalar aplicaciones.
+
+Los artifacts caducan a los 14 días. Se puede repetir el flujo desde **Run workflow**. La pestaña Actions y la descarga requieren acceso al repositorio privado. El flujo no publica la app en Google Play.
+
+## Compilación automática
+
+`.github/workflows/android-apk.yml` se ejecuta en cada push a `main`, en pull requests hacia `main` y manualmente. Usa Node 22, Java 17 y Android SDK; instala el archivo de dependencias bloqueadas, ejecuta las pruebas y comprueba la configuración. Después genera `android/` con `expo prebuild`, ejecuta `:app:assembleRelease` y sube el APK como artifact. El JavaScript queda incluido en la aplicación.
+
+El APK usa la clave de desarrollo que incluye la plantilla Expo. Es una compilación para uso personal y pruebas. Para distribuirla en una tienda hará falta una clave de firma de producción propia. Mantén la misma firma al actualizar para conservar los datos; si ya tenías otro APK firmado con una clave distinta, exporta primero su biblioteca. Una biblioteca guardada dentro de Expo Go no se transfiere automáticamente al APK independiente.
+
+## Desarrollo y verificaciones
+
+Requisitos: Node 22 LTS (al menos 22.13), Java 17 y, para compilar localmente, Android SDK/NDK compatibles con Expo SDK 54.
+
+```sh
+npm ci
+npm test
+npm run check
+npx expo install --check
+npm run prebuild:android
+cd android
+./gradlew :app:assembleRelease
+```
+
+En Windows usa `gradlew.bat`. Para desarrollar: `npm start` o `npm run android`. No hace falta usar EAS Build ni proporcionar un token Expo para el flujo de GitHub.
+
+## Datos y migración desde v1
+
+Al iniciar, se prefiere `@animelist/library_v2`. Si no existe, se lee `@animelist/library_v1`, se valida y se escribe v2. La clave v1 se conserva. Sus episodios se asignan a **Temporada 1** porque la v1 no registraba otras temporadas; puedes añadir y ajustar las siguientes manualmente. Una biblioteca vacía permanece vacía. Si hay datos dañados o falla la escritura, no se sustituyen por la lista inicial.
+
+Los guardados se ordenan para evitar que una escritura antigua reemplace un cambio reciente. Antes de cada guardado se conserva una versión anterior en `@animelist/recovery_v2`. Antes de importar se conserva el contenido original en `@animelist/before_restore_v2`. La importación valida el archivo completo y pide confirmar el reemplazo. Admite copias v2 y listas JSON v1.
+
+**Exporta periódicamente y guarda el JSON fuera de la app.** Las copias locales también pueden perderse al desinstalar. Los archivos exportados incluyen los enlaces de las portadas, no sus imágenes; para verlas puede ser necesaria conexión. Las notas, temporadas y sinopsis guardadas funcionan sin conexión.
+
+## Avisos de temporadas
+
+La fecha se introduce manualmente; no hay consulta automática de anuncios o cambios de estreno. Cada serie tiene un único aviso de próxima temporada. Se reconcilia con los avisos pendientes al iniciar, guardar o volver a la app: conserva el existente si coincide, reemplaza cambios, elimina avisos de series borradas y evita reprogramar fechas pasadas. Las operaciones se ordenan para evitar duplicados.
+
+Permite las notificaciones cuando actives un aviso. Android puede retrasarlo por las restricciones de batería, y no se garantiza entrega exacta a las 09:00. Abre la app después de cambiar la zona horaria para ajustar los avisos pendientes. Si falla la programación se muestra un mensaje; puedes reintentar en **Copias → Reintentar avisos**. En un teléfono real hay que verificar permisos, reinicio del dispositivo y entrega con la app cerrada.
+
+## Solución de problemas
+
+- **Falla `npm ci`:** conserva `package-lock.json`; revisa la primera línea de error y la conexión. Tras cambiar dependencias, actualiza el lock con `npm install` y comprueba `npx expo install --check`.
+- **Falla Expo prebuild:** revisa `app.json`. AsyncStorage se enlaza automáticamente y no debe figurar como plugin Expo. El plugin de notificaciones sí es necesario.
+- **Falla Gradle:** abre el paso de compilación en Actions y localiza la primera causa bajo `What went wrong`; comprueba Java 17, acceso a los repositorios de dependencias y espacio del runner.
+- **Actions no arranca o no hay artifacts:** comprueba que el cambio está en `main`, que Actions está permitido en el repositorio y que la cuenta dispone de minutos de ejecución. Solo se sube el artifact si el APK existe y la compilación termina correctamente.
+- **No se instala una actualización:** puede haber una firma incompatible. Exporta antes de quitar una instalación anterior. No desinstales para resolver un error de migración sin guardar una copia.
+- **Sin portada:** revisa la conexión o vincula el título con el resultado correcto de AniList. El progreso no depende de esa conexión.
+
+Las pruebas automatizadas verifican migración, conservación de datos, validación de copias, escrituras ordenadas, progreso por temporada y reconciliación de avisos. No sustituyen una prueba en un teléfono Android.
+
+Referencias: [Expo prebuild](https://docs.expo.dev/workflow/prebuild/), [notificaciones locales](https://docs.expo.dev/versions/latest/sdk/notifications/), [artifacts de GitHub Actions](https://docs.github.com/en/actions/managing-workflow-runs/downloading-workflow-artifacts).

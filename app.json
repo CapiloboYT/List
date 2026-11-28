@@ -1,0 +1,16 @@
+{
+  "expo": {
+    "name": "AnimeList",
+    "slug": "animelist",
+    "version": "2.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "splash": { "backgroundColor": "#090910" },
+    "android": {
+      "package": "com.semidan.animelist",
+      "versionCode": 2,
+      "allowBackup": true
+    },
+    "plugins": ["expo-notifications"]
+  }
+}

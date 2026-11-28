@@ -1,0 +1,63 @@
+name: Android APK
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      CI: '1'
+      EXPO_NO_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Regression tests
+        run: npm test
+      - name: Check JavaScript and configuration
+        run: npm run check
+      - name: Check Expo dependency versions
+        run: npx expo install --check
+      - name: Generate native Android project
+        run: npx expo prebuild --platform android
+      - name: Build standalone APK with bundled JavaScript
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleRelease --no-daemon --stacktrace -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64
+      - name: Verify and copy APK
+        run: |
+          mkdir -p apk
+          test -s android/app/build/outputs/apk/release/app-release.apk
+          cp android/app/build/outputs/apk/release/app-release.apk apk/AnimeList-Android.apk
+          sha256sum apk/AnimeList-Android.apk > apk/SHA256SUMS.txt
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: AnimeList-Android-${{ github.sha }}
+          path: apk/
+          if-no-files-found: error
+          retention-days: 14

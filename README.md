@@ -1,13 +1,23 @@
-# AnimeList Android v2
+# AnimeList Android v2.1
 
 Biblioteca personal de anime y series, con diseño oscuro, basada en la v1 facilitada por el usuario. Conserva los 78 títulos iniciales y el identificador Android `com.semidan.animelist`.
+
+## Novedades de v2.1
+
+- Logo propio en el icono de Android y la cabecera de la app (`assets/icon.png`).
+- **Organizar**, junto a Todos/Pendiente/Viendo: despliega los géneros de tu biblioteca. Puedes combinar género, estado y búsqueda; se mantiene el orden A–Z. **Todos los géneros** quita el filtro de género.
+- Hora de aviso por serie: abre la ficha → Editar → Próxima temporada → **Hora del aviso** e introduce `HH:MM` en formato de 24 horas, por ejemplo `18:30`. Se usa la hora local del teléfono.
+- Los avisos anteriores y las copias antiguas conservan las 09:00. Cambiar la hora reemplaza el aviso anterior.
+- Versión Android 2.1.0, código de versión 3, con el mismo identificador de app para permitir actualizaciones.
+
+El logo se creó con la herramienta integrada de generación de imágenes. El prompt final está en `assets/logo-prompt.txt`.
 
 ## Funciones
 
 - Buscar anime en AniList e importar su portada real y sinopsis.
 - Abrir fichas individuales, asignar una nota de 0 a 10 y editar sinopsis.
 - Temporadas independientes: nombre, episodios vistos y total opcional; botones para avanzar o retroceder un episodio.
-- Fecha manual de próxima temporada, con aviso local opcional a las 09:00 del teléfono.
+- Fecha manual de próxima temporada, con aviso local opcional a la hora que elijas.
 - Guardado local, copia local de la versión anterior y exportación/importación de archivos JSON.
 - APK autónomo generado con Expo prebuild y Gradle: no requiere Expo Go, servidor de desarrollo ni cuenta Expo.
 
@@ -57,7 +67,7 @@ Los guardados se ordenan para evitar que una escritura antigua reemplace un camb
 
 La fecha se introduce manualmente; no hay consulta automática de anuncios o cambios de estreno. Cada serie tiene un único aviso de próxima temporada. Se reconcilia con los avisos pendientes al iniciar, guardar o volver a la app: conserva el existente si coincide, reemplaza cambios, elimina avisos de series borradas y evita reprogramar fechas pasadas. Las operaciones se ordenan para evitar duplicados.
 
-Permite las notificaciones cuando actives un aviso. Android puede retrasarlo por las restricciones de batería, y no se garantiza entrega exacta a las 09:00. Abre la app después de cambiar la zona horaria para ajustar los avisos pendientes. Si falla la programación se muestra un mensaje; puedes reintentar en **Copias → Reintentar avisos**. En un teléfono real hay que verificar permisos, reinicio del dispositivo y entrega con la app cerrada.
+Permite las notificaciones cuando actives un aviso. Android puede retrasarlo por las restricciones de batería, y no se garantiza entrega exacta a la hora elegida. Abre la app después de cambiar la zona horaria para ajustar los avisos pendientes. Si falla la programación se muestra un mensaje; puedes reintentar en **Copias → Reintentar avisos**. En un teléfono real hay que verificar permisos, reinicio del dispositivo y entrega con la app cerrada.
 
 ## Solución de problemas
 

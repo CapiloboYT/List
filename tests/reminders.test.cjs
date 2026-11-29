@@ -16,6 +16,15 @@ test('changing date replaces the previous reminder', async () => {
   const api = mock(), sync = createReconciler(api); await sync(items(), now); await sync(items('2027-05-01'), now);
   assert.equal(api.pending.size, 1); assert.equal(api.pending.get('animelist:a').content.data.time, reminderTime('2027-05-01'));
 });
+test('changing only the reminder hour replaces the old notification without duplicating it', async () => {
+  const api = mock(), sync = createReconciler(api);
+  await sync(items(), now);
+  const later = items(); later[0].nextSeason.time = '18:45';
+  await sync(later, now); await sync(later, now);
+  assert.equal(api.pending.size, 1);
+  assert.equal(api.schedules, 2);
+  assert.equal(api.pending.get('animelist:a').content.data.time, reminderTime('2027-04-15', '18:45'));
+});
 test('changing title or premiere label updates notification content', async () => {
   const api = mock(), sync = createReconciler(api); await sync(items(), now); const changed = items(); changed[0].title = 'Nuevo título'; changed[0].nextSeason.label = 'Tercera temporada'; await sync(changed, now);
   assert.equal(api.pending.get('animelist:a').content.title, 'Nuevo título'); assert.equal(api.pending.get('animelist:a').content.body, 'Tercera temporada');

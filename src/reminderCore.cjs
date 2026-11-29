@@ -1,8 +1,8 @@
 const { reminderTime } = require('./library.cjs');
 const OWNER = 'animelist-v2';
 function desiredReminders(library, now) {
-  return library.filter(x => x.nextSeason.enabled && reminderTime(x.nextSeason.date) > now)
-    .map(x => ({ id: `animelist:${x.id}`, title: x.title, label: x.nextSeason.label || 'Nueva temporada', time: reminderTime(x.nextSeason.date) }));
+  return library.filter(x => x.nextSeason.enabled && reminderTime(x.nextSeason.date, x.nextSeason.time) > now)
+    .map(x => ({ id: `animelist:${x.id}`, title: x.title, label: x.nextSeason.label || 'Nueva temporada', time: reminderTime(x.nextSeason.date, x.nextSeason.time) }));
 }
 function createReconciler(api) {
   let queue = Promise.resolve();

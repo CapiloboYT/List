@@ -1,0 +1,4 @@
+AnimeList logo — generated with the built-in image generation tool on 2026-11-29.
+Final project asset: assets/icon.png
+
+Use case: logo-brand. Create a polished original logo mark for AnimeList, an Android app for keeping a personal anime watchlist. Asset: square 1024x1024 launcher icon usable also in a dark app header. A single bold geometric symbol combining an A-shaped anime sparkle with a compact list/check motif, simple distinctive silhouette, legible at 40 pixels. Existing app palette: luminous lavender #B19AFF with a restrained mint accent #72DFB4 on a uniform deep midnight #090910 background filling the entire square. Flat crisp graphic, generous safe margins (all symbol content inside central 60 percent), balanced centered composition, no lettering, no words, no frame, no rounded-square outer border (Android supplies its own mask), no character or franchise logo, no mockup or texture. One finished icon only.

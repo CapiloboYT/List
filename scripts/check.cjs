@@ -9,3 +9,9 @@ const config = JSON.parse(fs.readFileSync('app.json', 'utf8')).expo;
 if (config.android.package !== 'com.semidan.animelist') throw new Error('Android ID changed: v1 updates would not migrate.');
 if (config.plugins.includes('@react-native-async-storage/async-storage')) throw new Error('AsyncStorage is not an Expo config plugin.');
 console.log('Android package and Expo plugins OK');
+for (const asset of [config.icon, config.android.adaptiveIcon?.foregroundImage]) {
+  if (!asset || !fs.existsSync(asset)) throw new Error('Missing launcher icon.');
+  const data = fs.readFileSync(asset);
+  if (data.toString('hex', 0, 8) !== '89504e470d0a1a0a' || data.readUInt32BE(16) !== data.readUInt32BE(20)) throw new Error('Launcher icon must be a square PNG.');
+}
+console.log('Launcher icon assets OK');

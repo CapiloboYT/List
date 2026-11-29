@@ -2,15 +2,24 @@
   "expo": {
     "name": "AnimeList",
     "slug": "animelist",
-    "version": "2.0.0",
+    "version": "2.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
-    "splash": { "backgroundColor": "#090910" },
+    "splash": {
+      "backgroundColor": "#090910"
+    },
     "android": {
       "package": "com.semidan.animelist",
-      "versionCode": 2,
-      "allowBackup": true
+      "versionCode": 3,
+      "allowBackup": true,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon.png",
+        "backgroundColor": "#090910"
+      }
     },
-    "plugins": ["expo-notifications"]
+    "plugins": [
+      "expo-notifications"
+    ],
+    "icon": "./assets/icon.png"
   }
 }

@@ -27,7 +27,7 @@ function normalizeItem(raw, index) {
     source: text(raw.source, 'Manual'), aniListId: Number.isInteger(raw.aniListId) ? raw.aniListId : null,
     coverImage: /^https:\/\//.test(text(raw.coverImage)) ? raw.coverImage : '',
     synopsis: text(raw.synopsis), seasons,
-    nextSeason: { label: text(next.label), date: isDate(date) ? date : '', enabled: !!next.enabled && isDate(date) }
+    nextSeason: { label: text(next.label), date: isDate(date) ? date : '', time: isTime(next.time) ? next.time : '09:00', enabled: !!next.enabled && isDate(date) }
   };
 }
 function normalizeLibrary(items) {
@@ -42,7 +42,16 @@ function isDate(s) {
   const date = new Date(y, m - 1, d, 9);
   return date.getFullYear() === y && date.getMonth() === m - 1 && date.getDate() === d;
 }
-function reminderTime(date) { if (!isDate(date)) return NaN; const [y,m,d] = date.split('-').map(Number); return new Date(y,m-1,d,9).getTime(); }
+function isTime(value) { return typeof value === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value); }
+function reminderTime(date, time = '09:00') {
+  if (!isDate(date) || !isTime(time)) return NaN;
+  const [y,m,d] = date.split('-').map(Number);
+  const [hours,minutes] = time.split(':').map(Number);
+  const result = new Date(y,m-1,d,hours,minutes);
+  // A skipped daylight-saving hour must not silently move the notification.
+  if (result.getHours() !== hours || result.getMinutes() !== minutes || result.getDate() !== d) return NaN;
+  return result.getTime();
+}
 function encode(items) { return JSON.stringify({ format: 'AnimeList', version: 2, exportedAt: new Date().toISOString(), library: normalizeLibrary(items) }); }
 function decode(data) {
   const value = JSON.parse(data);
@@ -92,4 +101,4 @@ function fromAniList(media) {
     genre: (media.genres || []).slice(0, 3).join(' / '), source: 'AniList', aniListId: media.id,
     coverImage: media.coverImage?.large, synopsis: plainText(media.description), totalEpisodes: media.episodes }, 0);
 }
-module.exports = { V1_KEY, V2_KEY, RECOVERY_KEY, STATUSES, uid, normalizeItem, normalizeLibrary, isDate, reminderTime, encode, decode, loadLibrary, createWriter, restoreLibrary, progress, plainText, fromAniList };
+module.exports = { V1_KEY, V2_KEY, RECOVERY_KEY, STATUSES, uid, normalizeItem, normalizeLibrary, isDate, isTime, reminderTime, encode, decode, loadLibrary, createWriter, restoreLibrary, progress, plainText, fromAniList };

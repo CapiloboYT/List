@@ -1,0 +1,60 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const React = require('react');
+const { renderToStaticMarkup } = require('react-dom/server');
+const Module = require('node:module');
+const path = require('node:path');
+const babel = require('@babel/core');
+const { normalizeLibrary } = require('../src/library.cjs');
+const originalLoad = Module._load, originalJS = Module._extensions['.js'];
+const projectSrc = path.resolve(__dirname,'../src')+path.sep;
+// Render the real screens with inert native controls. This verifies screen composition,
+// not Android layout or native notification/file APIs, which require a device.
+const primitive = tag => React.forwardRef(({ children, accessibilityLabel, disabled, value, ...props }, ref) => React.createElement(tag, { 'aria-label':accessibilityLabel, disabled, ...(tag==='input'?{defaultValue:value}:{}), ref }, children));
+const View=primitive('div'),Text=primitive('span'),Touch=primitive('button');
+const native={View,Text,TouchableOpacity:Touch,Pressable:Touch,TextInput:primitive('input'),Image:primitive('img'),ScrollView:View,KeyboardAvoidingView:View,ActivityIndicator:View,
+  Modal:({visible,children})=>visible?React.createElement('div',{role:'dialog'},children):null,
+  FlatList:({data,renderItem,ListHeaderComponent,ListEmptyComponent})=>React.createElement('div',null,ListHeaderComponent,data.length?data.map((item,index)=>React.createElement(React.Fragment,{key:item.id},renderItem({item,index}))):ListEmptyComponent),
+  Switch:({value,accessibilityLabel})=>React.createElement('input',{type:'checkbox',defaultChecked:value,'aria-label':accessibilityLabel}),
+  StyleSheet:{create:x=>x},Platform:{OS:'android'},Alert:{alert(){}},
+  Animated:{Value:class {constructor(value){this.value=value;}},View,timing:()=>({start(){}})} };
+Module._load=function(name,parent,isMain){
+  if(name==='react-native')return native;
+  if(name==='react-native-safe-area-context')return{SafeAreaView:View,useSafeAreaInsets:()=>({top:0,bottom:0,left:0,right:0})};
+  if(name==='expo-status-bar')return{StatusBar:()=>null};
+  if(name==='@expo/vector-icons/Ionicons')return{__esModule:true,default:({name})=>React.createElement('span',{'data-icon':name})};
+  if(parent?.filename.startsWith(projectSrc)&&name==='./notifications')return{requestReminders:async()=>false};
+  if(parent?.filename.startsWith(projectSrc)&&name==='./offline')return{offlineSupported:true,coverCache:{get:async()=>null,cache:async()=>null}};
+  return originalLoad.call(this,name,parent,isMain);
+};
+Module._extensions['.png']=(module)=>{module.exports=1;};
+Module._extensions['.js']=(module,filename)=>{
+  if(!filename.startsWith(projectSrc))return originalJS(module,filename);
+  const result=babel.transformFileSync(filename,{babelrc:false,configFile:false,plugins:['@babel/plugin-transform-react-jsx','@babel/plugin-transform-modules-commonjs']});
+  module._compile(result.code,filename);
+};
+const Home=require('../src/Home.js').default;
+const library=normalizeLibrary([{id:'a',title:'Mi Anime',status:'Viendo',favorite:true,lists:['Para repetir'],episodesWatched:3,totalEpisodes:12}]);
+function render(changes={}){
+  const base={library,busy:false,notice:'',tab:'Biblioteca',filter:'Todos',genreFilter:'Todos los géneros',sort:'alpha',favoriteOnly:false,listFilter:null,organizeOpen:false,query:'',results:[],searching:false,searchError:'',selectedItem:null,draft:null,listText:'',linkTarget:null,coverProgress:null,coverMessage:'',cancelCovers:{current:false},searchId:{current:0},libraryRef:{current:library}};
+  const controller=new Proxy({...base,...changes},{get:(target,key)=>key in target?target[key]:()=>{}});
+  return renderToStaticMarkup(React.createElement(Home,{c:controller}));
+}
+test('main screen has bottom library search and no inline search box or old add/copies buttons',()=>{
+  const html=render();assert.match(html,/aria-label="Buscar en mi biblioteca"/);assert.match(html,/aria-label="Inicio, volver al principio"/);
+  assert.match(html,/Campana, disponible próximamente/);assert.match(html,/aria-label="Opciones"/);
+  assert.doesNotMatch(html,/<input/);assert.doesNotMatch(html,/>Copias</);assert.doesNotMatch(html,/>＋ Añadir</);
+  assert.match(html,/Continuar viendo/);assert.match(html,/Visto el episodio 4/);
+});
+test('Organizar contains all status filters, rating order, favorites and personal lists',()=>{
+  const html=render({organizeOpen:true});
+  for(const label of ['Todos','Pendiente','Viendo','Completado','Abandonado','Nota: mayor a menor','Solo favoritos','Para repetir'])assert.ok(html.includes(label),label);
+  assert.match(html,/role="dialog"/);
+});
+test('premieres screen renders monthly calendar navigation',()=>{
+  const html=render({tab:'Estrenos'});assert.match(html,/Calendario de estrenos/);assert.match(html,/Mes anterior/);assert.match(html,/Mes siguiente/);assert.match(html,/Ver todo el mes/);
+});
+test('editor exposes favorite, personal lists and advance reminder choices',()=>{
+  const html=render({draft:library[0],listText:'Para repetir'});
+  for(const label of ['Marcar como favorito','Mis listas (separadas por comas)','Hora del aviso','3 día(s) antes','Guardar cambios'])assert.ok(html.includes(label),label);
+});

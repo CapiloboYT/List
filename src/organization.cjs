@@ -18,9 +18,22 @@ function splitGenres(genre) {
 function availableGenres(library) {
   return [...new Set(library.flatMap(x => splitGenres(x.genre)))].sort((a,b) => a.localeCompare(b, 'es'));
 }
-function filterLibrary(library, { status = 'Todos', genre = ALL_GENRES, query = '' } = {}) {
+function availableLists(library) {
+  const found = new Map();
+  for (const item of library) for (const name of item.lists || []) if (!found.has(fold(name))) found.set(fold(name), name);
+  return [...found.values()].sort((a,b) => a.localeCompare(b, 'es'));
+}
+function filterLibrary(library, { status = 'Todos', genre = ALL_GENRES, query = '', sort = 'alpha', favoriteOnly = false, list = null } = {}) {
   return library.filter(x => (status === 'Todos' || x.status === status) &&
     (genre === ALL_GENRES || splitGenres(x.genre).some(g => fold(g) === fold(genre))) &&
-    fold(x.title).includes(fold(query))).sort((a,b) => a.title.localeCompare(b.title, 'es'));
+    (!favoriteOnly || x.favorite) && (!list || (x.lists || []).some(name => fold(name) === fold(list))) &&
+    fold(x.title).includes(fold(query))).sort((a,b) => {
+      if (sort === 'score') {
+        const scoreA = typeof a.score === 'number' && Number.isFinite(a.score) ? a.score : -1;
+        const scoreB = typeof b.score === 'number' && Number.isFinite(b.score) ? b.score : -1;
+        if (scoreA !== scoreB) return scoreB - scoreA;
+      }
+      return a.title.localeCompare(b.title, 'es');
+    });
 }
-module.exports = { ALL_GENRES, splitGenres, availableGenres, filterLibrary };
+module.exports = { ALL_GENRES, splitGenres, availableGenres, availableLists, filterLibrary };

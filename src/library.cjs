@@ -27,7 +27,11 @@ function normalizeItem(raw, index) {
     source: text(raw.source, 'Manual'), aniListId: Number.isInteger(raw.aniListId) ? raw.aniListId : null,
     coverImage: /^https:\/\//.test(text(raw.coverImage)) ? raw.coverImage : '',
     synopsis: text(raw.synopsis), seasons,
-    nextSeason: { label: text(next.label), date: isDate(date) ? date : '', time: isTime(next.time) ? next.time : '09:00', enabled: !!next.enabled && isDate(date) }
+    favorite: raw.favorite === true,
+    lists: cleanLists(raw.lists),
+    lastWatchedAt: Number.isFinite(raw.lastWatchedAt) ? Math.max(0, raw.lastWatchedAt) : 0,
+    activeSeasonId: seasons.some(s => s.id === raw.activeSeasonId) ? raw.activeSeasonId : null,
+    nextSeason: { label: text(next.label), date: isDate(date) ? date : '', time: isTime(next.time) ? next.time : '09:00', enabled: !!next.enabled && isDate(date), advanceDays: Math.min(365, integer(next.advanceDays)) }
   };
 }
 function normalizeLibrary(items) {
@@ -35,6 +39,15 @@ function normalizeLibrary(items) {
   const normalized = items.map(normalizeItem);
   if (new Set(normalized.map(x => x.id)).size !== normalized.length) throw new Error('La biblioteca contiene identificadores duplicados.');
   return normalized;
+}
+function cleanLists(value) {
+  if (!Array.isArray(value)) return [];
+  const found = new Set();
+  return value.filter(x => typeof x === 'string').map(x => x.trim()).filter(x => {
+    const key = x.toLocaleLowerCase('es');
+    if (!x || found.has(key)) return false;
+    found.add(key); return true;
+  });
 }
 function isDate(s) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;

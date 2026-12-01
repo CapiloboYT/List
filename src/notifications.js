@@ -2,8 +2,9 @@ import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { createReconciler } from './reminderCore.cjs';
 
-Notifications.setNotificationHandler({ handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }) });
+if (Platform.OS !== 'web') Notifications.setNotificationHandler({ handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }) });
 export async function requestReminders() {
+  if (Platform.OS === 'web') return false;
   try {
     if (Platform.OS === 'android') await Notifications.setNotificationChannelAsync('premieres', { name: 'Estrenos y temporadas', importance: Notifications.AndroidImportance.DEFAULT });
     let result = await Notifications.getPermissionsAsync();
@@ -13,7 +14,7 @@ export async function requestReminders() {
     return false;
   }
 }
-export const reconcileReminders = createReconciler({
+export const reconcileReminders = Platform.OS === 'web' ? async () => {} : createReconciler({
   getAll: () => Notifications.getAllScheduledNotificationsAsync(),
   cancel: id => Notifications.cancelScheduledNotificationAsync(id),
   schedule: (target, owner) => Notifications.scheduleNotificationAsync({

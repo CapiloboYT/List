@@ -46,3 +46,18 @@ test('a scheduling error is surfaced and a retry can recover', async () => {
   api.schedule = async (...args) => { if (fail) { fail = false; throw new Error('Permission denied'); } return schedule(...args); };
   const sync = createReconciler(api); await assert.rejects(sync(items(), now)); await sync(items(), now); assert.equal(api.pending.size, 1);
 });
+test('advance reminders are additional, future-only and idempotent', async () => {
+  const api=mock(),sync=createReconciler(api),library=items();library[0].nextSeason.advanceDays=3;
+  await sync(library,now);await sync(library,now);assert.equal(api.pending.size,2);assert.equal(api.schedules,2);
+  const early=api.pending.get('animelist:a:advance');assert.equal(early.content.data.time,reminderTime('2027-04-12'));
+  library[0].nextSeason.advanceDays=0;await sync(library,now);assert.equal(api.pending.size,1);
+});
+test('a passed advance reminder is not delivered immediately or rescheduled on restart',async()=>{
+  const api=mock(),library=items();library[0].nextSeason.advanceDays=7;
+  await createReconciler(api)(library,new Date(2027,3,14,12).getTime());assert.equal(api.pending.size,1);
+  assert.equal(api.pending.has('animelist:a:advance'),false);
+});
+test('both premiere reminders are cancelled when a series is deleted',async()=>{
+  const api=mock(),sync=createReconciler(api),library=items();library[0].nextSeason.advanceDays=3;
+  await sync(library,now);await sync([],now);assert.equal(api.pending.size,0);
+});

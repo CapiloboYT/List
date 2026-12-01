@@ -2,7 +2,7 @@
   "expo": {
     "name": "AnimeList",
     "slug": "animelist",
-    "version": "2.1.0",
+    "version": "2.2.0",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "splash": {
@@ -10,7 +10,7 @@
     },
     "android": {
       "package": "com.semidan.animelist",
-      "versionCode": 3,
+      "versionCode": 4,
       "allowBackup": true,
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon.png",

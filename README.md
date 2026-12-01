@@ -1,16 +1,23 @@
-# AnimeList Android v2.1
+# AnimeList Android v2.2
 
 Biblioteca personal de anime y series, con diseño oscuro, basada en la v1 facilitada por el usuario. Conserva los 78 títulos iniciales y el identificador Android `com.semidan.animelist`.
 
-## Novedades de v2.1
+## Novedades de v2.2
 
-- Logo propio en el icono de Android y la cabecera de la app (`assets/icon.png`).
-- **Organizar**, junto a Todos/Pendiente/Viendo: despliega los géneros de tu biblioteca. Puedes combinar género, estado y búsqueda; se mantiene el orden A–Z. **Todos los géneros** quita el filtro de género.
-- Hora de aviso por serie: abre la ficha → Editar → Próxima temporada → **Hora del aviso** e introduce `HH:MM` en formato de 24 horas, por ejemplo `18:30`. Se usa la hora local del teléfono.
-- Los avisos anteriores y las copias antiguas conservan las 09:00. Cambiar la hora reemplaza el aviso anterior.
-- Versión Android 2.1.0, código de versión 3, con el mismo identificador de app para permitir actualizaciones.
+- **Pantalla principal limpia**: sin buscador ni fila de estados sobre la biblioteca. La cabecera se oculta al avanzar por el contenido y reaparece al retroceder.
+- **Organizar** ocupa el antiguo lugar de Copias. Contiene Todos/Pendiente/Viendo/Completado/Abandonado, géneros, favoritos, listas y orden A–Z o por nota descendente. Las series sin nota van al final; los empates, por título.
+- **Barra inferior fija**: campana reservada a la izquierda, Inicio en el centro y búsqueda en tu biblioteca a la derecha. Inicio vuelve al principio de la biblioteca y muestra la cabecera. La búsqueda inferior consulta toda la biblioteca, independientemente de los filtros de Organizar. El Buscar superior consulta AniList.
+- **Menú de opciones ⋮**: lista emergente con Añadir y Copias.
+- **Favoritos**: pulsa la estrella de una tarjeta o márcala al editar la ficha. Filtra los favoritos en Organizar.
+- **Listas personales**: al editar una ficha, escribe nombres separados por comas. Una serie puede pertenecer a varias listas. En Organizar puedes filtrar por lista o eliminar una lista conservando sus series. Una lista desaparece cuando ya no tiene series asignadas.
+- **Continuar viendo**: muestra las series en estado Viendo que tienen un próximo episodio. Su botón marca un episodio como visto y actualiza la actividad reciente. Al terminar una temporada conocida pasa a la siguiente; si el total es desconocido mantiene su contador abierto. El estado Completado se sigue eligiendo manualmente.
+- **Calendario mensual** en Estrenos: fechas guardadas, navegación por meses y selección de un día. Incluye series con aviso activado o sin aviso.
+- **Avisos anticipados**: en la ficha puedes añadir un aviso 1, 3, 7 o 14 días antes, además del día del estreno, a la misma hora local. Solo se programan fechas futuras. Cambiar o desactivar el aviso sustituye o cancela los pendientes correspondientes.
+- **Portadas sin conexión en Android**: se guardan automáticamente al cargarse en una ficha o tarjeta. En Organizar o Copias puedes descargar todas las portadas ya vinculadas, con progreso y opción de detener. Las que no tengan enlace de AniList deben vincularse primero. Límite local: 150 MB en total y 8 MB por imagen. Una copia JSON conserva enlaces, no archivos de imágenes; en otro móvil se vuelven a descargar.
+- Compatibilidad con bibliotecas v1/v2 y copias anteriores: favoritos y listas nuevos empiezan vacíos, se mantienen fecha/hora de avisos y no se añaden avisos anticipados salvo que los actives.
+- Versión Android 2.2.0, código 4, mismo identificador de aplicación.
 
-El logo se creó con la herramienta integrada de generación de imágenes. El prompt final está en `assets/logo-prompt.txt`.
+El logo se creó con la herramienta integrada de generación de imágenes. El prompt está en `assets/logo-prompt.txt`.
 
 ## Funciones
 
@@ -61,13 +68,13 @@ Al iniciar, se prefiere `@animelist/library_v2`. Si no existe, se lee `@animelis
 
 Los guardados se ordenan para evitar que una escritura antigua reemplace un cambio reciente. Antes de cada guardado se conserva una versión anterior en `@animelist/recovery_v2`. Antes de importar se conserva el contenido original en `@animelist/before_restore_v2`. La importación valida el archivo completo y pide confirmar el reemplazo. Admite copias v2 y listas JSON v1.
 
-**Exporta periódicamente y guarda el JSON fuera de la app.** Las copias locales también pueden perderse al desinstalar. Los archivos exportados incluyen los enlaces de las portadas, no sus imágenes; para verlas puede ser necesaria conexión. Las notas, temporadas y sinopsis guardadas funcionan sin conexión.
+**Exporta periódicamente y guarda el JSON fuera de la app.** Las copias locales también pueden perderse al desinstalar. Los archivos exportados incluyen los enlaces de las portadas, no sus imágenes; en un teléfono nuevo se necesita conexión para descargarlas de nuevo. Las notas, temporadas y sinopsis guardadas funcionan sin conexión.
 
 ## Avisos de temporadas
 
-La fecha se introduce manualmente; no hay consulta automática de anuncios o cambios de estreno. Cada serie tiene un único aviso de próxima temporada. Se reconcilia con los avisos pendientes al iniciar, guardar o volver a la app: conserva el existente si coincide, reemplaza cambios, elimina avisos de series borradas y evita reprogramar fechas pasadas. Las operaciones se ordenan para evitar duplicados.
+La fecha se introduce manualmente; no hay consulta automática de anuncios o cambios de estreno. Cada serie tiene un aviso del día del estreno y puede tener otro anticipado. Se reconcilia con los avisos pendientes al iniciar, guardar o volver a la app: conserva el existente si coincide, reemplaza cambios, elimina avisos de series borradas y evita reprogramar fechas pasadas. Las operaciones se ordenan para evitar duplicados.
 
-Permite las notificaciones cuando actives un aviso. Android puede retrasarlo por las restricciones de batería, y no se garantiza entrega exacta a la hora elegida. Abre la app después de cambiar la zona horaria para ajustar los avisos pendientes. Si falla la programación se muestra un mensaje; puedes reintentar en **Copias → Reintentar avisos**. En un teléfono real hay que verificar permisos, reinicio del dispositivo y entrega con la app cerrada.
+Permite las notificaciones cuando actives un aviso. Android puede retrasarlo por las restricciones de batería, y no se garantiza entrega exacta a la hora elegida. Abre la app después de cambiar la zona horaria para ajustar los avisos pendientes. Si falla la programación se muestra un mensaje; puedes reintentar en **Opciones → Copias → Reintentar avisos**. En un teléfono real hay que verificar permisos, reinicio del dispositivo y entrega con la app cerrada.
 
 ## Solución de problemas
 
@@ -81,3 +88,9 @@ Permite las notificaciones cuando actives un aviso. Android puede retrasarlo por
 Las pruebas automatizadas verifican migración, conservación de datos, validación de copias, escrituras ordenadas, progreso por temporada y reconciliación de avisos. No sustituyen una prueba en un teléfono Android.
 
 Referencias: [Expo prebuild](https://docs.expo.dev/workflow/prebuild/), [notificaciones locales](https://docs.expo.dev/versions/latest/sdk/notifications/), [artifacts de GitHub Actions](https://docs.github.com/en/actions/managing-workflow-runs/downloading-workflow-artifacts).
+
+## Verificación y límites
+
+Las pruebas incluyen migración, copias, favoritos/listas, orden por nota, avance por temporadas, calendario, dirección de la cabecera, avisos anticipados y persistencia de portadas. Hay pruebas de composición con controles nativos simulados; no validan medidas, gestos ni APIs de Android.
+
+La vista previa web de desarrollo se empaquetó, pero el navegador de esta sesión no pudo conectarse al servidor local; no se completó la inspección visual. La instalación, la presentación en distintos tamaños de pantalla, los gestos y la entrega real de notificaciones requieren comprobación en un teléfono Android. La caché de imágenes solo se habilita en Android/iOS, no en la vista web.

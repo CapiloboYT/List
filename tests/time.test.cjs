@@ -4,7 +4,7 @@ const { execFileSync } = require('node:child_process');
 const L = require('../src/library.cjs');
 test('old v2 libraries and v1 entries keep 09:00 without losing premiere reminders', () => {
   const item = L.normalizeItem({ title: 'Anime', nextSeason: { date: '2027-04-15', label: 'T2', enabled: true } }, 0);
-  assert.deepEqual(item.nextSeason, { date: '2027-04-15', label: 'T2', enabled: true, time: '09:00' });
+  assert.deepEqual(item.nextSeason, { date: '2027-04-15', label: 'T2', enabled: true, time: '09:00', advanceDays: 0 });
   assert.equal(L.normalizeItem({ title: 'Anime' }, 0).nextSeason.time, '09:00');
 });
 test('24-hour times reject incomplete, impossible and ambiguous values', () => {

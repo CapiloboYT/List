@@ -15,3 +15,7 @@ for (const asset of [config.icon, config.android.adaptiveIcon?.foregroundImage])
   if (data.toString('hex', 0, 8) !== '89504e470d0a1a0a' || data.readUInt32BE(16) !== data.readUInt32BE(20)) throw new Error('Launcher icon must be a square PNG.');
 }
 console.log('Launcher icon assets OK');
+const fontVersion = require('expo-font/package.json').version;
+const expectedFont = require('expo/bundledNativeModules.json')['expo-font'];
+if (!require('semver').satisfies(fontVersion, expectedFont)) throw new Error(`expo-font ${fontVersion} is incompatible with this Expo SDK (expected ${expectedFont}). Declare the SDK-compatible version explicitly; npm may auto-install an incompatible peer.`);
+console.log('Native font module matches the Expo SDK');

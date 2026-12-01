@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: android-${{ github.ref }}
@@ -64,3 +64,22 @@ jobs:
           path: apk/
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish versioned APK release
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(node -p "require('./app.json').expo.version")
+          BUILD=$(node -p "require('./app.json').expo.android.versionCode")
+          TAG="v$VERSION"
+          printf '<!-- animelist-update: {"version":"%s","build":%s} -->\n\n' "$VERSION" "$BUILD" > release-body.md
+          cat RELEASE-NOTES.md >> release-body.md
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Version already published; this push remains available as an Actions artifact."
+          else
+            gh release create "$TAG" apk/AnimeList-Android.apk apk/SHA256SUMS.txt --target "$GITHUB_SHA" --title "AnimeList $TAG" --notes-file release-body.md --latest
+          fi
+          if gh release view v2 >/dev/null 2>&1; then
+            gh release edit v2 --title "AnimeList v1.1.0" --latest=false
+          fi

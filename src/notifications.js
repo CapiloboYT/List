@@ -19,7 +19,7 @@ export const reconcileReminders = Platform.OS === 'web' ? async () => {} : creat
   cancel: id => Notifications.cancelScheduledNotificationAsync(id),
   schedule: (target, owner) => Notifications.scheduleNotificationAsync({
     identifier: target.id,
-    content: { title: target.title, body: target.label, sound: 'default', data: { owner, time: target.time } },
+    content: { title: target.title, body: target.label, sound: 'default', data: { owner, time: target.time, seriesId: target.seriesId } },
     trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(target.time), channelId: 'premieres' }
   })
 });

@@ -8,10 +8,10 @@ function desiredReminders(library, now) {
     const time = reminderTime(x.nextSeason.date, x.nextSeason.time);
     if (!(time > now)) continue;
     const label = x.nextSeason.label || 'Nueva temporada';
-    desired.push({ id: `animelist:${x.id}`, title: x.title, label, time });
+    desired.push({ id: `animelist:${x.id}`, title: x.title, label, time, seriesId:x.id });
     const days = x.nextSeason.advanceDays || 0;
     const early = days > 0 ? reminderTime(dateBefore(x.nextSeason.date, days), x.nextSeason.time) : NaN;
-    if (early > now) desired.push({ id: `animelist:${x.id}:advance`, title: x.title, label: `En ${days} día${days === 1 ? '' : 's'} · ${label}`, time: early });
+    if (early > now) desired.push({ id: `animelist:${x.id}:advance`, title: x.title, label: `En ${days} día${days === 1 ? '' : 's'} · ${label}`, time: early, seriesId:x.id });
   }
   return desired;
 }

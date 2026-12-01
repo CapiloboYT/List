@@ -7,11 +7,14 @@ import { ALL_GENRES, availableGenres, availableLists, filterLibrary } from './or
 import { continueWatching, nextEpisode, headerMotion } from './collection.cjs';
 import { requestReminders } from './notifications';
 import { offlineSupported } from './offline';
-import { Button, Card, Choice, Field, Icon, IconButton, Poster, Sheet, C, s } from './ui';
+import { Button, Card, Choice, Field, Icon, IconButton, Poster, Sheet, C, s, useAppearance } from './ui';
 import Calendar from './Calendar';
+import ServiceSheets,{BackupControls} from './ServiceSheets';
+import {DateField,TimeField} from './DateFields';
 export default function Home({
   c
 }) {
+  const {C,s}=useAppearance();
   const {
     library,
     busy,
@@ -67,6 +70,8 @@ export default function Home({
     syncReminders,
     libraryRef
   } = c;
+  const [panel,setPanel]=useState(null);
+  const unread=c.svc.inbox.filter(x=>!x.readAt).length;
   const [menuOpen, setMenuOpen] = useState(false);
   const [copiesOpen, setCopiesOpen] = useState(false);
   const [localSearchOpen, setLocalSearchOpen] = useState(false);
@@ -150,7 +155,7 @@ export default function Home({
   const cacheControls = <View style={s.panel}><Text style={s.section}>Portadas sin conexión</Text><Text style={s.muted}>Se guardan al cargarse. Puedes descargar juntas todas las portadas que ya tengas vinculadas.</Text>{coverProgress ? <><Text style={s.accent}>{coverProgress.done} / {coverProgress.total}</Text><Button secondary label="Detener descarga" onPress={() => {
         cancelCovers.current = true;
       }} /></> : <Button secondary label="Descargar mis portadas" disabled={!offlineSupported} onPress={downloadCovers} />}{!!coverMessage && <Text style={s.notice}>{coverMessage}</Text>}{!offlineSupported && <Text style={s.muted}>Disponible en la app Android.</Text>}</View>;
-  return <SafeAreaView style={s.safe}><ExpoStatusBar style="light" /><View style={{
+  return <SafeAreaView style={s.safe}><ExpoStatusBar style={C.mode === 'light' ? 'dark' : 'light'} /><View style={{
       flex: 1
     }}>
     {tab === 'Biblioteca' && <FlatList testID="library-list" ref={listRef} onScroll={onScroll} scrollEventThrottle={16} data={filtered} keyExtractor={x => x.id} contentContainerStyle={[s.content, {
@@ -210,9 +215,7 @@ export default function Home({
           paddingTop: 0
         }}><Text style={s.notice}>{notice} · Cerrar</Text></TouchableOpacity>}</Animated.View>
   </View>
-  <View style={s.bottomBar}><TouchableOpacity disabled accessibilityRole="button" accessibilityLabel="Campana, disponible próximamente" accessibilityState={{
-        disabled: true
-      }} style={s.bottomItem}><Icon name="notifications-outline" /><Text style={s.bottomLabel}>Campana</Text></TouchableOpacity><TouchableOpacity accessibilityRole="button" accessibilityLabel="Inicio, volver al principio" onPress={home} style={s.bottomItem}><Icon name="home-outline" color={tab === 'Biblioteca' ? C.purple : C.muted} /><Text style={[s.bottomLabel, tab === 'Biblioteca' && {
+  <View style={s.bottomBar}><TouchableOpacity accessibilityRole="button" accessibilityLabel={`Notificaciones, ${unread} sin leer`} onPress={()=>setPanel('notifications')} style={s.bottomItem}><View style={{width:28,height:28}}><Icon name="notifications-outline"/>{unread>0&&<View style={{position:'absolute',left:-6,bottom:-3,minWidth:17,borderRadius:9,backgroundColor:'#B62045',paddingHorizontal:3}}><Text style={{color:'#fff',fontSize:11,textAlign:'center'}}>{unread>99?'99+':unread}</Text></View>}</View><Text style={s.bottomLabel}>Notificaciones</Text></TouchableOpacity><TouchableOpacity accessibilityRole="button" accessibilityLabel="Inicio, volver al principio" onPress={home} style={s.bottomItem}><Icon name="home-outline" color={tab === 'Biblioteca' ? C.purple : C.muted} /><Text style={[s.bottomLabel, tab === 'Biblioteca' && {
           color: C.purple
         }]}>Inicio</Text></TouchableOpacity><TouchableOpacity accessibilityRole="button" accessibilityLabel="Buscar en mi biblioteca" onPress={() => setLocalSearchOpen(true)} style={s.bottomItem}><Icon name="search-outline" /><Text style={s.bottomLabel}>Buscar</Text></TouchableOpacity></View>
 
@@ -224,7 +227,7 @@ export default function Home({
           }} style={s.menuItem}><Icon name="add-outline" color={C.purple} /><Text style={s.body}>Añadir</Text></TouchableOpacity><TouchableOpacity accessibilityRole="button" onPress={() => {
             setMenuOpen(false);
             setCopiesOpen(true);
-          }} style={s.menuItem}><Icon name="save-outline" color={C.purple} /><Text style={s.body}>Copias</Text></TouchableOpacity></View></Pressable></Modal>
+          }} style={s.menuItem}><Icon name="save-outline" color={C.purple} /><Text style={s.body}>Copias</Text></TouchableOpacity>{[['history','Historial y deshacer'],['interface','Interfaz'],['about','Acerca de']].map(([value,label])=><TouchableOpacity key={value} accessibilityRole="button" style={s.menuItem} onPress={()=>{setMenuOpen(false);setPanel(value);}}><Text style={s.body}>{label}</Text></TouchableOpacity>)}</View></Pressable></Modal>
 
   <Sheet visible={organizeOpen} title="Organizar" onClose={() => setOrganizeOpen(false)}><Text style={s.section}>Estado</Text><View style={s.wrap}>{['Todos', ...STATUSES].map(status => <Choice key={status} label={status} active={filter === status} onPress={() => setFilter(status)} />)}</View><Text style={s.section}>Orden</Text><View style={s.wrap}><Choice label="Alfabético A–Z" active={sort === 'alpha'} onPress={() => setSort('alpha')} /><Choice label="Nota: mayor a menor" active={sort === 'score'} onPress={() => setSort('score')} /></View><Text style={s.muted}>Las series sin nota aparecen al final. Los empates se ordenan por título.</Text><Text style={s.section}>Género</Text><View style={s.wrap}>{[ALL_GENRES, ...genres].map(genre => <Choice key={genre} label={genre} active={genreFilter === genre} onPress={() => setGenreFilter(genre)} />)}</View><Text style={s.section}>Favoritos</Text><View style={s.wrap}><Choice label="Toda la colección" active={!favoriteOnly} onPress={() => setFavoriteOnly(false)} /><Choice label="★ Solo favoritos" active={favoriteOnly} onPress={() => setFavoriteOnly(true)} /></View><Text style={s.section}>Mis listas</Text><View style={s.wrap}><Choice label="Todas las listas" active={!listFilter} onPress={() => setListFilter(null)} />{lists.map(name => <Choice key={name} label={name} active={listFilter === name} onPress={() => setListFilter(name)} />)}</View><Text style={s.muted}>Crea y asigna listas al editar una ficha. Puedes poner una serie en varias listas.</Text>{!!listFilter && <Button secondary disabled={busy} label={`Eliminar lista «${listFilter}»`} onPress={() => removeList(listFilter)} />}<Button label={`Ver ${filtered.length} resultado(s)`} onPress={() => {
         setOrganizeOpen(false);
@@ -252,14 +255,14 @@ export default function Home({
           setSelected(item.id);
         }} onFavorite={() => toggleFavorite(item.id)} disabled={busy} />} ListEmptyComponent={<Text style={s.empty}>No hay coincidencias en tu biblioteca.</Text>} /></View></Sheet>
 
-  <Sheet visible={copiesOpen} title="Copias y recuperación" onClose={() => setCopiesOpen(false)}><Text style={s.body}>Exporta una copia y guárdala fuera de la app para conservar la colección si cambias de teléfono.</Text><Button label="Exportar biblioteca (JSON)" onPress={exportBackup} disabled={busy} /><Button secondary label="Importar copia" onPress={importBackup} disabled={busy} /><Button secondary label="Recuperar copia local anterior" onPress={recover} disabled={busy} /><Text style={s.muted}>Incluye temporadas, notas, favoritos, listas y avisos. Las imágenes descargadas permanecen en este teléfono; puedes volver a descargarlas al restaurar.</Text><Button secondary label="Reintentar avisos" onPress={async () => {
+  <Sheet visible={copiesOpen} title="Copias y recuperación" onClose={() => setCopiesOpen(false)}><BackupControls c={c}/><Text style={s.body}>Exporta una copia y guárdala fuera de la app para conservar la colección si cambias de teléfono.</Text><Button label="Exportar biblioteca (JSON)" onPress={exportBackup} disabled={busy} /><Button secondary label="Importar copia" onPress={importBackup} disabled={busy} /><Button secondary label="Recuperar copia local anterior" onPress={recover} disabled={busy} /><Text style={s.muted}>Incluye temporadas, notas, favoritos, listas y avisos. Las imágenes descargadas permanecen en este teléfono; puedes volver a descargarlas al restaurar.</Text><Button secondary label="Reintentar avisos" onPress={async () => {
         if (await requestReminders()) await syncReminders(libraryRef.current);else Alert.alert('Permiso pendiente', 'Activa las notificaciones de AnimeList en los ajustes de Android.');
       }} />{cacheControls}<Text style={s.muted}>Android puede retrasar avisos por ahorro de batería. Abre la app si cambias la zona horaria. No hay cuenta ni copia automática en la nube.</Text></Sheet>
 
   <Sheet visible={!!selectedItem && !draft} title="Ficha de la serie" onClose={() => setSelected(null)}>{selectedItem && <><View style={s.row}><Poster item={selectedItem} large /><View style={{
             flex: 1,
             gap: 9
-          }}><Text style={s.heading}>{selectedItem.title}</Text><Text style={s.muted}>{selectedItem.genre}</Text><Text style={s.accent}>{selectedItem.status} · {selectedItem.score == null ? 'Sin nota' : `${selectedItem.score}/10`}</Text><Button secondary disabled={busy} label={selectedItem.favorite ? '★ En favoritos' : '☆ Añadir a favoritos'} onPress={() => toggleFavorite(selectedItem.id)} /></View></View>{!!selectedItem.lists.length && <View style={s.wrap}>{selectedItem.lists.map(name => <Text style={s.accent} key={name}>{name}</Text>)}</View>}<Text style={s.section}>Sinopsis</Text><Text style={s.body}>{selectedItem.synopsis || 'Sin sinopsis. Elige una ficha de AniList o escríbela al editar.'}</Text><Button secondary disabled={busy} label="Elegir portada y sinopsis en AniList" onPress={() => findCover(selectedItem)} /><Text style={s.section}>Temporadas y episodios</Text>{selectedItem.seasons.map(season => <View key={season.id} style={s.panel}><Text style={s.cardTitle}>{season.name}</Text><Text style={s.muted}>{season.episodesWatched} / {season.totalEpisodes ?? '?'} episodios</Text><View style={s.row}><Button secondary label="− Episodio" disabled={busy || season.episodesWatched === 0} onPress={() => episode(selectedItem, season, -1)} /><Button label="＋ Episodio" disabled={busy || season.episodesWatched === season.totalEpisodes} onPress={() => episode(selectedItem, season, 1)} /></View></View>)}{!!selectedItem.nextSeason.date && <><Text style={s.section}>{selectedItem.nextSeason.label || 'Próxima temporada'}</Text><Text style={s.date}>{selectedItem.nextSeason.date} · {selectedItem.nextSeason.enabled ? `Aviso ${selectedItem.nextSeason.time}${selectedItem.nextSeason.advanceDays ? ` y ${selectedItem.nextSeason.advanceDays} día(s) antes` : ''}` : 'Sin aviso'}</Text></>}<Button disabled={busy} label="Editar ficha, listas y avisos" onPress={() => edit(selectedItem)} /><Button secondary disabled={busy} label="Eliminar serie" onPress={() => remove(selectedItem)} /></>}</Sheet>
+          }}><Text style={s.heading}>{selectedItem.title}</Text><Text style={s.muted}>{selectedItem.genre}</Text><Text style={s.accent}>{selectedItem.status} · {selectedItem.score == null ? 'Sin nota' : `${selectedItem.score}/10`}</Text><Button secondary disabled={busy} label={selectedItem.favorite ? '★ En favoritos' : '☆ Añadir a favoritos'} onPress={() => toggleFavorite(selectedItem.id)} /></View></View>{!!selectedItem.lists.length && <View style={s.wrap}>{selectedItem.lists.map(name => <Text style={s.accent} key={name}>{name}</Text>)}</View>}<Text style={s.section}>Sinopsis</Text><Text style={s.body}>{selectedItem.synopsis || 'Sin sinopsis. Elige una ficha de AniList o escríbela al editar.'}</Text><Button secondary disabled={busy} label="Elegir portada y sinopsis en AniList" onPress={() => findCover(selectedItem)} /><Text style={s.section}>Temporadas y episodios</Text>{selectedItem.seasons.map(season => <View key={season.id} style={s.panel}><Text style={s.cardTitle}>{season.name}</Text><Text style={s.muted}>{season.episodesWatched} / {season.totalEpisodes ?? '?'} episodios</Text><View style={s.row}><Button secondary label="− Episodio" disabled={busy || season.episodesWatched === 0} onPress={() => episode(selectedItem, season, -1)} /><Button label="＋ Episodio" disabled={busy || season.episodesWatched === season.totalEpisodes} onPress={() => episode(selectedItem, season, 1)} /></View></View>)}{!!selectedItem.nextSeason.date && <><Text style={s.section}>{selectedItem.nextSeason.label || 'Próxima temporada'}</Text><Text style={s.date}>{selectedItem.nextSeason.date} · {selectedItem.nextSeason.enabled ? `Aviso ${selectedItem.nextSeason.time}${selectedItem.nextSeason.advanceDays ? ` y ${selectedItem.nextSeason.advanceDays} día(s) antes` : ''}` : 'Sin aviso'}</Text></>}<Button disabled={busy} label="Editar ficha, listas y avisos" onPress={() => edit(selectedItem)} /><Button secondary disabled={busy||!c.svc.history.length} label="Deshacer última acción" onPress={c.undoLast}/><Button secondary disabled={busy} label="Eliminar serie" onPress={() => remove(selectedItem)} /></>}</Sheet>
 
   <Sheet visible={!!draft} title="Editar ficha" onClose={() => !busy && setDraft(null)}>{draft && <><Field label="Título" value={draft.title} onChangeText={title => setDraft({
           ...draft,
@@ -306,11 +309,7 @@ export default function Home({
           }]
         })} /><Text style={s.section}>Próxima temporada</Text><Field label="Nombre o nota del estreno" value={draft.nextSeason.label} onChangeText={label => patchPremiere({
           label
-        })} /><Field label="Fecha (AAAA-MM-DD, opcional)" placeholder="2027-04-15" value={draft.nextSeason.date} onChangeText={date => patchPremiere({
-          date
-        })} /><Field label="Hora del aviso (24 h: HH:MM)" placeholder="18:30" value={draft.nextSeason.time} maxLength={5} autoCorrect={false} autoCapitalize="none" onChangeText={time => patchPremiere({
-          time
-        })} /><Text style={s.label}>Aviso adicional antes del estreno</Text><View style={s.wrap}>{[0, 1, 3, 7, 14].map(days => <Choice key={days} label={days ? `${days} día(s) antes` : 'Solo el día del estreno'} active={draft.nextSeason.advanceDays === days} onPress={() => patchPremiere({
+        })} /><DateField value={draft.nextSeason.date} onChange={date=>patchPremiere({date,...(!date?{enabled:false}:{})})}/><TimeField label="Hora del aviso" value={draft.nextSeason.time} onChange={time=>patchPremiere({time})}/><Text style={s.label}>Aviso adicional antes del estreno</Text><View style={s.wrap}>{[0, 1, 3, 7, 14].map(days => <Choice key={days} label={days ? `${days} día(s) antes` : 'Solo el día del estreno'} active={draft.nextSeason.advanceDays === days} onPress={() => patchPremiere({
             advanceDays: days
           })} />)}</View><Text style={s.muted}>El aviso anticipado usa la misma hora local que el del estreno. Solo se programan fechas futuras.</Text><View style={s.row}><Text style={[s.body, {
             flex: 1
@@ -319,5 +318,6 @@ export default function Home({
           })} trackColor={{
             true: C.purple
           }} /></View><Button label={busy ? 'Guardando…' : 'Guardar cambios'} disabled={busy} onPress={saveDraft} /><Button secondary disabled={busy} label="Cancelar" onPress={() => setDraft(null)} /></>}</Sheet>
+  <ServiceSheets c={c} panel={panel} setPanel={setPanel}/>
   </SafeAreaView>;
 }

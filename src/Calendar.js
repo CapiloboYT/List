@@ -1,13 +1,14 @@
 import React, { useState } from 'react';
 import { ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { calendarMonth, monthPremieres, localDateKey } from './collection.cjs';
-import { Button, Card, C, IconButton, s } from './ui';
+import { Button, Card, C, IconButton, s, useAppearance } from './ui';
 export default function Calendar({
   library,
   onOpen,
   onScroll,
   topInset
 }) {
+  const {C,s}=useAppearance();
   const today = new Date();
   const [month, setMonth] = useState({
     year: today.getFullYear(),
@@ -39,7 +40,7 @@ export default function Calendar({
         }]}><Text style={s.muted}>{day}</Text></View>)}{cells.map((cell, i) => cell ? <TouchableOpacity key={cell.key} accessibilityRole="button" accessibilityLabel={`${cell.key}${items.some(x => x.nextSeason.date === cell.key) ? ', con estrenos' : ''}`} accessibilityState={{
           selected: selected === cell.key
         }} onPress={() => setSelected(cell.key)} style={[s.calendarCell, selected === cell.key && {
-          backgroundColor: '#392951'
+          backgroundColor: C.highlight
         }, cell.key === localDateKey(today) && {
           borderWidth: 1,
           borderColor: C.purple

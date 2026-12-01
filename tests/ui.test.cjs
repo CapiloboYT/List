@@ -16,9 +16,10 @@ const native={View,Text,TouchableOpacity:Touch,Pressable:Touch,TextInput:primiti
   Modal:({visible,children})=>visible?React.createElement('div',{role:'dialog'},children):null,
   FlatList:({data,renderItem,ListHeaderComponent,ListEmptyComponent})=>React.createElement('div',null,ListHeaderComponent,data.length?data.map((item,index)=>React.createElement(React.Fragment,{key:item.id},renderItem({item,index}))):ListEmptyComponent),
   Switch:({value,accessibilityLabel})=>React.createElement('input',{type:'checkbox',defaultChecked:value,'aria-label':accessibilityLabel}),
-  StyleSheet:{create:x=>x},Platform:{OS:'android'},Alert:{alert(){}},
+  useColorScheme:()=> 'dark',Linking:{openURL:async()=>{}},StyleSheet:{create:x=>x},Platform:{OS:'android'},Alert:{alert(){}},
   Animated:{Value:class {constructor(value){this.value=value;}},View,timing:()=>({start(){}})} };
 Module._load=function(name,parent,isMain){
+  if(name==='@react-native-community/datetimepicker')return {DateTimePickerAndroid:{open(){}}};
   if(name==='react-native')return native;
   if(name==='react-native-safe-area-context')return{SafeAreaView:View,useSafeAreaInsets:()=>({top:0,bottom:0,left:0,right:0})};
   if(name==='expo-status-bar')return{StatusBar:()=>null};
@@ -36,13 +37,13 @@ Module._extensions['.js']=(module,filename)=>{
 const Home=require('../src/Home.js').default;
 const library=normalizeLibrary([{id:'a',title:'Mi Anime',status:'Viendo',favorite:true,lists:['Para repetir'],episodesWatched:3,totalEpisodes:12}]);
 function render(changes={}){
-  const base={library,busy:false,notice:'',tab:'Biblioteca',filter:'Todos',genreFilter:'Todos los géneros',sort:'alpha',favoriteOnly:false,listFilter:null,organizeOpen:false,query:'',results:[],searching:false,searchError:'',selectedItem:null,draft:null,listText:'',linkTarget:null,coverProgress:null,coverMessage:'',cancelCovers:{current:false},searchId:{current:0},libraryRef:{current:library}};
+  const base={svc:{prefs:require('../src/preferences.cjs').DEFAULTS,inbox:[],history:[],backups:[]},pendingImport:null,library,busy:false,notice:'',tab:'Biblioteca',filter:'Todos',genreFilter:'Todos los géneros',sort:'alpha',favoriteOnly:false,listFilter:null,organizeOpen:false,query:'',results:[],searching:false,searchError:'',selectedItem:null,draft:null,listText:'',linkTarget:null,coverProgress:null,coverMessage:'',cancelCovers:{current:false},searchId:{current:0},libraryRef:{current:library}};
   const controller=new Proxy({...base,...changes},{get:(target,key)=>key in target?target[key]:()=>{}});
   return renderToStaticMarkup(React.createElement(Home,{c:controller}));
 }
 test('main screen has bottom library search and no inline search box or old add/copies buttons',()=>{
   const html=render();assert.match(html,/aria-label="Buscar en mi biblioteca"/);assert.match(html,/aria-label="Inicio, volver al principio"/);
-  assert.match(html,/Campana, disponible próximamente/);assert.match(html,/aria-label="Opciones"/);
+  assert.match(html,/Notificaciones, 0 sin leer/);assert.match(html,/aria-label="Opciones"/);
   assert.doesNotMatch(html,/<input/);assert.doesNotMatch(html,/>Copias</);assert.doesNotMatch(html,/>＋ Añadir</);
   assert.match(html,/Continuar viendo/);assert.match(html,/Visto el episodio 4/);
 });
@@ -57,4 +58,23 @@ test('premieres screen renders monthly calendar navigation',()=>{
 test('editor exposes favorite, personal lists and advance reminder choices',()=>{
   const html=render({draft:library[0],listText:'Para repetir'});
   for(const label of ['Marcar como favorito','Mis listas (separadas por comas)','Hora del aviso','3 día(s) antes','Guardar cambios'])assert.ok(html.includes(label),label);
+});
+const ServiceSheets=require('../src/ServiceSheets.js').default;
+const {BackupControls,ImportPreview}=require('../src/ServiceSheets.js');
+const serviceController=(extra={})=>({library,busy:false,pendingImport:null,svc:{prefs:require('../src/preferences.cjs').DEFAULTS,inbox:[],history:[],backups:[],...extra}});
+test('new options render interface preferences, official about version and persistent notification inbox',()=>{
+ const c=serviceController({inbox:[{id:'one',title:'Nueva temporada',body:'Estreno de ejemplo',at:Date.now(),readAt:null,type:'reminder'}]});
+ const show=panel=>renderToStaticMarkup(React.createElement(ServiceSheets,{c,panel,setPanel(){}}));
+ for(const label of ['Oscuro','Claro','Sistema','Muy grande','Compactas','Amplias'])assert.ok(show('interface').includes(label),label);
+ assert.match(show('about'),/AnimeList 1.2.0/);assert.match(show('about'),/Android 5/);
+ assert.match(show('notifications'),/1 sin leer/);assert.match(show('notifications'),/Nueva temporada/);
+ assert.match(show('notificationSettings'),/Borrado automático/);assert.match(show('notificationSettings'),/No borrar/);assert.match(show('notificationSettings'),/Credencial de lectura/);
+});
+test('notification badge appears at lower left and reflects only unread entries',()=>{
+ const html=render({svc:{prefs:require('../src/preferences.cjs').DEFAULTS,inbox:[{id:'a',at:1,readAt:null},{id:'b',at:2,readAt:3}],history:[],backups:[]}});assert.match(html,/Notificaciones, 1 sin leer/);
+});
+test('backup preview shows counts and requires a separate restore action',()=>{
+ const c=serviceController();c.pendingImport={name:'Mi copia.json',counts:{series:4,favorites:2,lists:1,episodes:12},library:[]};
+ const html=renderToStaticMarkup(React.createElement(ImportPreview,{c}));assert.match(html,/4 series/);assert.match(html,/12 episodios vistos/);assert.match(html,/Reemplazar biblioteca con esta copia/);assert.match(html,/Cancelar importación/);
+ const controls=renderToStaticMarkup(React.createElement(BackupControls,{c}));assert.match(controls,/Última copia creada/);assert.match(controls,/Diaria al abrir la app/);
 });

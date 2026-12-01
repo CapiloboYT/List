@@ -10,10 +10,15 @@ import { STATUSES, uid, normalizeItem, loadLibrary, createWriter, restoreLibrary
 import { requestReminders, reconcileReminders } from './src/notifications';
 import { searchAnime } from './src/api';
 import { ALL_GENRES } from './src/organization.cjs';
-import { advanceEpisode } from './src/collection.cjs';
+import { advanceEpisode, nextEpisode } from './src/collection.cjs';
 import { coverCache, offlineSupported } from './src/offline';
 import { Button, C, s } from './src/ui';
 import Home from './src/Home';
+import useServices from './src/useServices';
+import {AppearanceProvider} from './src/ui';
+import {ImportPreview} from './src/ServiceSheets';
+import {inspectBackup} from './src/backups.cjs';
+import {undo} from './src/history.cjs';
 const confirm = (title, body) => new Promise(resolve => Alert.alert(title, body, [{
   text: 'Cancelar',
   style: 'cancel',
@@ -54,6 +59,11 @@ function Main() {
   const [draft, setDraft] = useState(null);
   const searchId = useRef(0);
   const selectedItem = library.find(x => x.id === selected);
+  const svc=useServices(libraryRef,setNotice,id=>setSelected(id));
+  const [pendingImport,setPendingImport]=useState(null);
+  async function undoLast(){const entry=svc.historyRef.current[0];if(!entry)return;try{const next=undo(libraryRef.current,entry);if(await persist(next,false,{undo:true}))await svc.popHistory(entry.id);}catch(e){Alert.alert('No se pudo deshacer',e.message);}}
+  async function previewStoredBackup(item){try{setPendingImport({...inspectBackup(await FileSystem.readAsStringAsync(item.uri)),name:item.name});}catch(e){Alert.alert('Copia no disponible',e.message);}}
+  async function applyImport(){if(!pendingImport)return;if(pendingImport.library.some(x=>x.nextSeason.enabled))await requestReminders();if(await persist(pendingImport.library,true)){setPendingImport(null);resetOrganization();}}
   function showLibrary(next) {
     loadedRef.current = true;
     libraryRef.current = next;
@@ -61,7 +71,7 @@ function Main() {
   }
   async function syncReminders(next) {
     try {
-      await reconcileReminders(next);
+      await svc.syncNotifications(next);
     } catch {
       setNotice('La biblioteca está guardada, pero no se pudieron actualizar los avisos. Pulsa «Reintentar avisos» en Copias.');
     }
@@ -70,11 +80,13 @@ function Main() {
     setLoadError('');
     setLoaded(false);
     try {
+      await svc.initialize();
       const result = await loadLibrary(AsyncStorage, initialAnime);
       showLibrary(result.library);
       setLoaded(true);
       if (result.migrated) setNotice('Biblioteca v1 recuperada. Tu progreso anterior está en Temporada 1.');
       await syncReminders(result.library);
+      svc.refresh().catch(()=>{});
     } catch (e) {
       setLoadError(`No se pudo abrir la biblioteca. Tus datos no se han sobrescrito. ${e.message}`);
     }
@@ -82,23 +94,27 @@ function Main() {
   useEffect(() => {
     load();
     const sub = AppState.addEventListener('change', state => {
-      if (state === 'active' && loadedRef.current) syncReminders(libraryRef.current);
+      if (state === 'active' && loadedRef.current) {syncReminders(libraryRef.current);svc.refresh().catch(()=>{});}
     });
     return () => {
       sub.remove();
       cancelCovers.current = true;
     };
   }, []);
-  async function persist(next, restoring = false) {
+  async function persist(next, restoring = false, meta = {}) {
     if (locked.current) return false;
     locked.current = true;
     setBusy(true);
     try {
+      next=next.map((x,i)=>normalizeItem(x,i));
+      const before=libraryRef.current;
+      if(restoring)await svc.createBackup(encode(before),'before-restore');
       if (restoring) await restoreLibrary(AsyncStorage, next);else await writer.current(next);
       showLibrary(next);
       setLoaded(true);
       setLoadError('');
       await syncReminders(next);
+      await svc.afterChange(before,next,{...meta,restoring});
       return true;
     } catch (e) {
       Alert.alert('No se pudo guardar', `La operación no se ha completado. ${e.message}`);
@@ -113,6 +129,7 @@ function Main() {
       id: uid(),
       title: 'Nueva serie'
     }, 0)));
+    if(!item)value.nextSeason.time=svc.prefsRef.current.defaultReminderTime;
     setDraft(value);
     setListText(value.lists.join(', '));
   }
@@ -136,14 +153,14 @@ function Main() {
     }, 0);
     const old = libraryRef.current;
     const next = old.some(x => x.id === item.id) ? old.map(x => x.id === item.id ? item : x) : [item, ...old];
-    if (await persist(next)) {
+    if (await persist(next,false,{label:`Guardar ficha: ${item.title}`})) {
       setDraft(null);
       setSelected(item.id);
     }
   }
   async function remove(item) {
     if (await confirm('Eliminar serie', `Se quitará «${item.title}» y se cancelará su aviso.`)) {
-      if (await persist(libraryRef.current.filter(x => x.id !== item.id))) setSelected(null);
+      if (await persist(libraryRef.current.filter(x => x.id !== item.id),false,{label:`Eliminar: ${item.title}`})) setSelected(null);
     }
   }
   async function episode(item, season, delta) {
@@ -157,7 +174,7 @@ function Main() {
         ...t,
         episodesWatched: watched
       } : t)
-    } : x));
+    } : x),false,{label:`Progreso: ${item.title}`,event:{title:item.title,season:season.name,episode:watched,delta}});
   }
   async function search() {
     const token = ++searchId.current;
@@ -208,6 +225,7 @@ function Main() {
   async function exportBackup() {
     try {
       if (!(await Sharing.isAvailableAsync())) throw new Error('Este dispositivo no permite compartir archivos.');
+      await svc.createBackup(encode(libraryRef.current));
       const uri = `${FileSystem.cacheDirectory}AnimeList-${Date.now()}.json`;
       await FileSystem.writeAsStringAsync(uri, encode(libraryRef.current));
       await Sharing.shareAsync(uri, {
@@ -228,11 +246,7 @@ function Main() {
       if (pick.canceled) return;
       const info = await FileSystem.getInfoAsync(pick.assets[0].uri);
       if (info.size > 10 * 1024 * 1024) throw new Error('La copia supera los 10 MB.');
-      const next = decode(await FileSystem.readAsStringAsync(pick.assets[0].uri));
-      if (await confirm('Restaurar copia', `Se reemplazará la biblioteca por ${next.length} series. Se conservará una copia local de los datos anteriores. Los avisos se ajustarán a la copia importada.`)) {
-        if (next.some(x => x.nextSeason.enabled)) await requestReminders();
-        if (await persist(next, true)) resetOrganization();
-      }
+      setPendingImport({...inspectBackup(await FileSystem.readAsStringAsync(pick.assets[0].uri)),name:pick.assets[0].name});
     } catch (e) {
       Alert.alert('Copia no válida', e.message);
     }
@@ -241,8 +255,7 @@ function Main() {
     try {
       const raw = await AsyncStorage.getItem(RECOVERY_KEY);
       if (!raw) throw new Error('No hay una copia local anterior. Puedes importar una copia exportada.');
-      const next = decode(raw);
-      if (await confirm('Recuperar copia local', `Se restaurarán ${next.length} series de la última copia local anterior a un guardado.`)) if (await persist(next, true)) resetOrganization();
+      setPendingImport({...inspectBackup(raw),name:'Copia local anterior'});
     } catch (e) {
       Alert.alert('No se pudo recuperar', e.message);
     }
@@ -255,7 +268,9 @@ function Main() {
     } : x));
   }
   async function resume(id) {
-    await persist(advanceEpisode(libraryRef.current, id));
+    const item=libraryRef.current.find(x=>x.id===id),target=item&&nextEpisode(item);
+    if(!target)return;
+    await persist(advanceEpisode(libraryRef.current,id),false,{label:'Episodio visto: '+item.title,event:{title:item.title,season:target.season.name,episode:target.episode,delta:1}});
   }
   async function removeList(name) {
     if (await confirm('Eliminar lista', 'Se quitará la lista «' + name + '» de las fichas. Las series se conservan.')) {
@@ -292,8 +307,9 @@ function Main() {
     setCoverProgress(null);
     setCoverMessage(done - failed + ' portada(s) disponible(s) sin conexión.' + (failed ? ' ' + failed + ' no se pudieron guardar; puedes reintentar.' : '') + (cancelCovers.current ? ' Descarga detenida.' : '') + (!urls.length ? ' Vincula primero las fichas con AniList.' : ''));
   }
-  if (!loaded) return <SafeAreaView style={s.safe}><View style={s.content}><Text style={s.brand}>ANIMELIST</Text>{loadError ? <><Text style={s.error}>{loadError}</Text><Button label="Reintentar" onPress={load} /><Button label="Importar copia" onPress={importBackup} /><Button label="Recuperar copia local" onPress={recover} /></> : <ActivityIndicator color={C.purple} />}</View></SafeAreaView>;
-  return <Home c={{
+  if (!loaded) return <AppearanceProvider prefs={svc.prefs}><SafeAreaView style={s.safe}><View style={s.content}><Text style={s.brand}>ANIMELIST</Text>{loadError ? <><Text style={s.error}>{loadError}</Text><Button label="Reintentar" onPress={load} /><Button label="Importar copia" onPress={importBackup} /><Button label="Recuperar copia local" onPress={recover} /></> : <ActivityIndicator color={C.purple} />}</View><ImportPreview c={{pendingImport,setPendingImport,library,busy,applyImport}}/></SafeAreaView></AppearanceProvider>;
+  return <AppearanceProvider prefs={svc.prefs}><Home c={{
+    svc,pendingImport,setPendingImport,applyImport,previewStoredBackup,undoLast,
     library,
     busy,
     notice,
@@ -348,7 +364,7 @@ function Main() {
     recover,
     syncReminders,
     libraryRef
-  }} />;
+  }} /></AppearanceProvider>;
 }
 export default function App() {
   return <SafeAreaProvider><Main /></SafeAreaProvider>;

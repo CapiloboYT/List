@@ -65,7 +65,7 @@ function reminderTime(date, time = '09:00') {
   if (result.getHours() !== hours || result.getMinutes() !== minutes || result.getDate() !== d) return NaN;
   return result.getTime();
 }
-function encode(items) { return JSON.stringify({ format: 'AnimeList', version: 2, exportedAt: new Date().toISOString(), library: normalizeLibrary(items) }); }
+function encode(items) { return JSON.stringify({ format: 'AnimeList', version: 2, appVersion: require('../app.json').expo.version, exportedAt: new Date().toISOString(), library: normalizeLibrary(items) }); }
 function decode(data) {
   const value = JSON.parse(data);
   if (Array.isArray(value)) return normalizeLibrary(value);

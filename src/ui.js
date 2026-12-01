@@ -1,25 +1,18 @@
-import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import React, { createContext, useContext, useMemo, useEffect, useState } from 'react';
+import { ActivityIndicator, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View, useColorScheme } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { coverCache } from './offline';
 import { progress } from './library.cjs';
-export const C = {
-  bg: '#090910',
-  panel: '#171724',
-  line: '#303046',
-  text: '#F4F2FF',
-  muted: '#B4B0C9',
-  purple: '#B19AFF',
-  green: '#72DFB4',
-  red: '#FF9A9A'
-};
+import { DEFAULTS, palette } from './preferences.cjs';
+export const C=palette(DEFAULTS);
 export function Icon({
   name,
   size = 22,
-  color = C.muted
+  color
 }) {
-  return <Ionicons name={name} size={size} color={color} />;
+  const {C,s,prefs}=useAppearance();
+  return <Ionicons name={name} size={size} color={color || C.muted} />;
 }
 export function IconButton({
   name,
@@ -29,6 +22,7 @@ export function IconButton({
   disabled,
   size = 24
 }) {
+  const {C,s,prefs}=useAppearance();
   return <TouchableOpacity accessibilityRole="button" accessibilityLabel={label} accessibilityState={{
     disabled: !!disabled,
     selected: !!active
@@ -40,6 +34,7 @@ export function Button({
   secondary,
   disabled
 }) {
+  const {C,s,prefs}=useAppearance();
   return <TouchableOpacity accessibilityRole="button" disabled={disabled} onPress={onPress} style={[s.button, secondary && s.secondary, disabled && {
     opacity: .45
   }]}><Text style={[s.buttonText, secondary && {
@@ -51,16 +46,18 @@ export function Choice({
   active,
   onPress
 }) {
+  const {C,s,prefs}=useAppearance();
   return <TouchableOpacity accessibilityRole="button" accessibilityState={{
     selected: !!active
   }} onPress={onPress} style={[s.choice, active && s.choiceActive]}><Text style={[s.choiceText, active && {
-      color: '#160D2A'
+      color: C.onAccent
     }]}>{label}</Text></TouchableOpacity>;
 }
 export function Field({
   label,
   ...props
 }) {
+  const {C,s,prefs}=useAppearance();
   return <View style={{
     gap: 7
   }}><Text style={s.label}>{label}</Text><TextInput accessibilityLabel={label} placeholderTextColor={C.muted} style={[s.input, props.multiline && {
@@ -75,6 +72,7 @@ export function Sheet({
   children,
   scroll = true
 }) {
+  const {C,s,prefs}=useAppearance();
   return <Modal visible={visible} animationType="slide" onRequestClose={onClose}><SafeAreaView style={s.safe}><View style={s.sheetHeader}><Text style={s.section}>{title}</Text><IconButton name="close" label={`Cerrar ${title}`} onPress={onClose} /></View><KeyboardAvoidingView style={{
         flex: 1
       }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>{scroll ? <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>{children}</ScrollView> : children}</KeyboardAvoidingView></SafeAreaView></Modal>;
@@ -83,6 +81,7 @@ export function Poster({
   item,
   large = false
 }) {
+  const {C,s,prefs}=useAppearance();
   const [uri, setUri] = useState(item.coverImage);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -122,12 +121,13 @@ export function Card({
   onFavorite,
   disabled
 }) {
+  const {C,s,prefs}=useAppearance();
   return <View style={s.card}><TouchableOpacity accessibilityRole="button" accessibilityLabel={`Abrir ${item.title}`} onPress={onPress} style={s.cardBody}><Poster item={item} /><View style={{
         flex: 1,
         gap: 5
-      }}><Text style={s.cardTitle}>{item.title}</Text><Text numberOfLines={2} style={s.muted}>{item.genre}</Text><Text style={s.accent}>{item.status} · {item.score == null ? 'Sin nota' : `${item.score}/10`}</Text><Text style={s.muted}>{progress(item)} episodios · {item.seasons.length} temporada(s)</Text>{!!item.nextSeason.date && <Text style={s.date}>{item.nextSeason.date}{item.nextSeason.enabled ? ` · ${item.nextSeason.time}` : ''}</Text>}</View></TouchableOpacity>{onFavorite && <IconButton name={item.favorite ? 'star' : 'star-outline'} label={item.favorite ? `Quitar ${item.title} de favoritos` : `Marcar ${item.title} como favorito`} active={item.favorite} onPress={onFavorite} disabled={disabled} size={20} />}</View>;
+      }}><Text numberOfLines={prefs.cardDensity === 'compact' ? 1 : undefined} style={s.cardTitle}>{item.title}</Text>{prefs.cardDensity !== 'compact' && <Text numberOfLines={2} style={s.muted}>{item.genre}</Text>}<Text style={s.accent}>{item.status} · {item.score == null ? 'Sin nota' : `${item.score}/10`}</Text><Text style={s.muted}>{progress(item)} episodios · {item.seasons.length} temporada(s)</Text>{!!item.nextSeason.date && <Text style={s.date}>{item.nextSeason.date}{item.nextSeason.enabled ? ` · ${item.nextSeason.time}` : ''}</Text>}</View></TouchableOpacity>{onFavorite && <IconButton name={item.favorite ? 'star' : 'star-outline'} label={item.favorite ? `Quitar ${item.title} de favoritos` : `Marcar ${item.title} como favorito`} active={item.favorite} onPress={onFavorite} disabled={disabled} size={20} />}</View>;
 }
-export const s = StyleSheet.create({
+function makeStyles(C,prefs) { const base={
   safe: {
     flex: 1,
     backgroundColor: C.bg
@@ -193,7 +193,7 @@ export const s = StyleSheet.create({
     borderWidth: 1
   },
   buttonText: {
-    color: '#160D2A',
+    color: C.onAccent,
     fontSize: 13,
     fontWeight: '800'
   },
@@ -272,7 +272,7 @@ export const s = StyleSheet.create({
     width: 64,
     height: 94,
     borderRadius: 10,
-    backgroundColor: '#29213F'
+    backgroundColor: C.highlight
   },
   largePoster: {
     width: 105,
@@ -346,10 +346,10 @@ export const s = StyleSheet.create({
     borderRadius: 11
   },
   tabActive: {
-    backgroundColor: '#302644'
+    backgroundColor: C.highlight
   },
   bottomBar: {
-    backgroundColor: '#10101A',
+    backgroundColor: C.panel,
     borderTopWidth: 1,
     borderColor: C.line,
     flexDirection: 'row',
@@ -415,10 +415,17 @@ export const s = StyleSheet.create({
   resumeCard: {
     width: 254,
     padding: 14,
-    backgroundColor: '#211B34',
+    backgroundColor: C.highlight,
     borderRadius: 16,
-    borderColor: '#3D305A',
+    borderColor: C.line,
     borderWidth: 1,
     gap: 12
   }
-});
+};
+for(const value of Object.values(base)){if(value.fontSize)value.fontSize*=prefs.textScale;if(value.lineHeight)value.lineHeight*=prefs.textScale;}
+if(prefs.cardDensity==='compact'){base.poster.width=44;base.poster.height=64;base.card.padding=10;base.cardBody.gap=10;}
+return StyleSheet.create(base);}
+export const s=makeStyles(C,DEFAULTS);
+const Appearance=createContext({C,s,prefs:DEFAULTS});
+export function useAppearance(){return useContext(Appearance);}
+export function AppearanceProvider({prefs,children}){const system=useColorScheme();const value=useMemo(()=>{const C=palette(prefs,system);return{C,s:makeStyles(C,prefs),prefs};},[prefs,system]);return <Appearance.Provider value={value}>{children}</Appearance.Provider>;}

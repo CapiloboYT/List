@@ -12,4 +12,14 @@ function releaseInfo(raw){
 function updateEntry(info,installedBuild,now=Date.now()){
   return info&&info.build>installedBuild?{id:`update:${info.version}:${info.build}`,type:'update',title:`AnimeList ${info.version} disponible`,body:'Hay una nueva actualización. Abre la publicación de GitHub para descargar el APK.',url:info.url,at:now,readAt:null}:null;
 }
-module.exports={API,releaseInfo,updateEntry};
+async function fetchPublicRelease(fetcher){
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
+  try{
+    const response=await fetcher(API,{signal:controller.signal,headers:{Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'}});
+    if(response.status===403||response.status===429)throw Error('GitHub ha limitado temporalmente las consultas. Inténtalo más tarde.');
+    if(response.status===404)throw Error('No hay una publicación pública disponible.');
+    if(!response.ok)throw Error('No se pudieron consultar las actualizaciones.');
+    return releaseInfo(await response.json());
+  }finally{clearTimeout(timer);}
+}
+module.exports={API,releaseInfo,updateEntry,fetchPublicRelease};

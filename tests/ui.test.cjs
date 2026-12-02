@@ -66,9 +66,9 @@ test('new options render interface preferences, official about version and persi
  const c=serviceController({inbox:[{id:'one',title:'Nueva temporada',body:'Estreno de ejemplo',at:Date.now(),readAt:null,type:'reminder'}]});
  const show=panel=>renderToStaticMarkup(React.createElement(ServiceSheets,{c,panel,setPanel(){}}));
  for(const label of ['Oscuro','Claro','Sistema','Muy grande','Compactas','Amplias'])assert.ok(show('interface').includes(label),label);
- assert.match(show('about'),/AnimeList 1.2.0/);assert.match(show('about'),/Android 5/);
+ assert.match(show('about'),/AnimeList 1.2.1/);assert.match(show('about'),/Android 6/);
  assert.match(show('notifications'),/1 sin leer/);assert.match(show('notifications'),/Nueva temporada/);
- assert.match(show('notificationSettings'),/Borrado automático/);assert.match(show('notificationSettings'),/No borrar/);assert.match(show('notificationSettings'),/Credencial de lectura/);
+ assert.match(show('notificationSettings'),/Borrado automático/);assert.match(show('notificationSettings'),/No borrar/);assert.match(show('notificationSettings'),/no necesitas cuenta ni credencial/);assert.doesNotMatch(show('notificationSettings'),/Guardar conexión|Credencial de lectura/);assert.match(show('history'),/Deshacer acciones/);
 });
 test('notification badge appears at lower left and reflects only unread entries',()=>{
  const html=render({svc:{prefs:require('../src/preferences.cjs').DEFAULTS,inbox:[{id:'a',at:1,readAt:null},{id:'b',at:2,readAt:3}],history:[],backups:[]}});assert.match(html,/Notificaciones, 1 sin leer/);

@@ -5,7 +5,7 @@ import * as SecureStore from 'expo-secure-store';
 import * as Notifications from 'expo-notifications';
 import { createBackups } from './backups.cjs';
 import { nativeEntry } from './inbox.cjs';
-import { API,releaseInfo } from './updates.cjs';
+import { fetchPublicRelease } from './updates.cjs';
 export const TOKEN_KEY='animelist.github.readonly';
 const native=Platform.OS!=='web';
 export function backupService(changed){
@@ -28,24 +28,8 @@ export async function chooseBackupFolder(){
   const result=await FileSystem.StorageAccessFramework.requestDirectoryPermissionsAsync();
   return result.granted?result.directoryUri:null;
 }
-export async function getGitHubToken(){return native?SecureStore.getItemAsync(TOKEN_KEY):null;}
-export async function saveGitHubToken(token){
-  if(!native)throw Error('Conecta GitHub desde la app Android.');
-  if(!token.trim()||token.length>2048)throw Error('Credencial no válida.');
-  // Validate read access before retaining the credential. Never log or put it in backups.
-  await fetchRelease(token.trim());
-  await SecureStore.setItemAsync(TOKEN_KEY,token.trim());
-}
 export async function removeGitHubToken(){if(native)await SecureStore.deleteItemAsync(TOKEN_KEY);}
-export async function fetchRelease(token){
-  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
-  try{
-    const response=await fetch(API,{signal:controller.signal,headers:{Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',...(token?{Authorization:`Bearer ${token}`}:{})}});
-    if(response.status===401||response.status===404)throw Error('No hay acceso a las publicaciones privadas. Configura una credencial de GitHub con Contents: lectura para CapiloboYT/List.');
-    if(!response.ok)throw Error('No se pudo consultar GitHub. Revisa la conexión o inténtalo más tarde.');
-    const raw=await response.json();return releaseInfo(raw);
-  }finally{clearTimeout(timer);}
-}
+export async function fetchRelease(){return fetchPublicRelease(fetch);}
 export function observeNotifications(onEntry,onOpen){
   if(!native)return()=>{};
   const received=Notifications.addNotificationReceivedListener(n=>onEntry(nativeEntry(n)));

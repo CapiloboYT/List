@@ -186,6 +186,7 @@ function Main() {
         synopsis: info.synopsis
       } : x);
       if (await persist(next)) {
+        setLinkTarget(null);
         setSelected(target);
         setTab('Biblioteca');
 

@@ -125,10 +125,7 @@ export default function Home({
     setLocalSearchOpen(false);
     setOrganizeOpen(false);
     navigate('Biblioteca');
-    requestAnimationFrame(() => listRef.current?.scrollToOffset({
-      offset: 0,
-      animated: true
-    }));
+    requestAnimationFrame(()=>{const handle=listRef.current;if(handle?.scrollToOffset)handle.scrollToOffset({offset:0,animated:true});else handle?.scrollTo({y:0,animated:true});});
   }
   const filtered = filterLibrary(library, {
     status: filter,
@@ -192,7 +189,7 @@ export default function Home({
         gap: 12
       }}><Text style={s.empty}>No hay series con estos filtros.</Text><Button secondary label="Revisar Organizar" onPress={() => setOrganizeOpen(true)} /></View>} />}
 
-    {tab==='Biblioteca'&&horizontal&&<ScrollView onScroll={onScroll} scrollEventThrottle={16} contentContainerStyle={[s.content,{paddingTop:topInset}]}><Text style={s.section}>Mi biblioteca</Text><Text style={s.muted}>{filtered.length} series · Horizontal en bucle</Text><Button secondary label="Cambiar a vertical" onPress={()=>c.svc.updatePrefs({libraryNavigation:'vertical'})}/><LoopSeries items={filtered} renderItem={item=><View style={s.panel}><TouchableOpacity accessibilityRole="button" onPress={()=>setSelected(item.id)}><Poster item={item} large style={{width:'100%',height:undefined,aspectRatio:2/3}}/><Text style={s.heading}>{item.title}</Text><Text style={s.muted}>{item.genre}</Text><Text style={s.accent}>{item.status} · {item.score==null?'Sin nota':item.score+'/10'}</Text></TouchableOpacity><Button label="Abrir ficha" onPress={()=>setSelected(item.id)}/></View>}/></ScrollView>}
+    {tab==='Biblioteca'&&horizontal&&<ScrollView ref={listRef} onScroll={onScroll} scrollEventThrottle={16} contentContainerStyle={[s.content,{paddingTop:topInset}]}><Text style={s.section}>Mi biblioteca</Text><Text style={s.muted}>{filtered.length} series · Horizontal en bucle</Text><Button secondary label="Cambiar a vertical" onPress={()=>c.svc.updatePrefs({libraryNavigation:'vertical'})}/><LoopSeries items={filtered} renderItem={item=><View style={s.panel}><TouchableOpacity accessibilityRole="button" onPress={()=>setSelected(item.id)}><Poster item={item} large style={{width:'100%',height:undefined,aspectRatio:2/3}}/><Text style={s.heading}>{item.title}</Text><Text style={s.muted}>{item.genre}</Text><Text style={s.accent}>{item.status} · {item.score==null?'Sin nota':item.score+'/10'}</Text></TouchableOpacity><Button label="Abrir ficha" onPress={()=>setSelected(item.id)}/></View>}/></ScrollView>}
 
     {(tab==='Explorar'||exploreVisited)&&<View style={{flex:1,display:tab==='Explorar'?'flex':'none'}}><Explore c={c} onScroll={onScroll} topInset={topInset}/></View>}
 

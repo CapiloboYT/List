@@ -3,6 +3,7 @@ import { ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { calendarMonth, monthPremieres, localDateKey } from './collection.cjs';
 import { Button, Card, C, IconButton, s, useAppearance } from './ui';
 export default function Calendar({
+  header,
   library,
   onOpen,
   onScroll,
@@ -31,7 +32,7 @@ export default function Calendar({
   });
   return <ScrollView onScroll={onScroll} scrollEventThrottle={16} contentContainerStyle={[s.content, {
     paddingTop: topInset
-  }]}><Text style={s.heading}>Calendario de estrenos</Text><Text style={s.muted}>Tus fechas de próximas temporadas. Elige un día para ver sus series.</Text><View style={s.panel}><View style={[s.row, {
+  }]}>{header}<Text style={s.heading}>Calendario de estrenos</Text><Text style={s.muted}>Tus fechas de próximas temporadas. Elige un día para ver sus series.</Text><View style={s.panel}><View style={[s.row, {
         justifyContent: 'space-between'
       }]}><IconButton name="chevron-back" label="Mes anterior" onPress={() => move(-1)} /><Text style={[s.section, {
           textTransform: 'capitalize'

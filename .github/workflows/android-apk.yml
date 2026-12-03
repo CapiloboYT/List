@@ -57,6 +57,11 @@ jobs:
           test -s android/app/build/outputs/apk/release/app-release.apk
           cp android/app/build/outputs/apk/release/app-release.apk apk/AnimeList-Android.apk
           sha256sum apk/AnimeList-Android.apk > apk/SHA256SUMS.txt
+      - name: Package source code
+        run: |
+          VERSION=$(node -p "require('./app.json').expo.version")
+          zip -r "apk/AnimeList-Android-v$VERSION-source.zip" App.js app.json package.json package-lock.json README.md RELEASE-NOTES.md .gitignore src scripts tests .github assets
+          sha256sum apk/*-source.zip >> apk/SHA256SUMS.txt
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
@@ -78,7 +83,7 @@ jobs:
           if gh release view "$TAG" >/dev/null 2>&1; then
             echo "Version already published; this push remains available as an Actions artifact."
           else
-            gh release create "$TAG" apk/AnimeList-Android.apk apk/SHA256SUMS.txt --target "$GITHUB_SHA" --title "AnimeList $TAG" --notes-file release-body.md --latest
+            gh release create "$TAG" apk/AnimeList-Android.apk apk/SHA256SUMS.txt "apk/AnimeList-Android-v$VERSION-source.zip" --target "$GITHUB_SHA" --title "AnimeList $TAG" --notes-file release-body.md --latest
           fi
           if gh release view v2 >/dev/null 2>&1; then
             gh release edit v2 --title "AnimeList v1.1.0" --latest=false

@@ -8,7 +8,6 @@ import * as Sharing from 'expo-sharing';
 import { initialAnime } from './src/initialAnime';
 import { STATUSES, uid, normalizeItem, loadLibrary, createWriter, restoreLibrary, encode, decode, isDate, isTime, reminderTime, RECOVERY_KEY, fromAniList } from './src/library.cjs';
 import { requestReminders, reconcileReminders } from './src/notifications';
-import { searchAnime } from './src/api';
 import { ALL_GENRES } from './src/organization.cjs';
 import { advanceEpisode, nextEpisode } from './src/collection.cjs';
 import { coverCache, offlineSupported } from './src/offline';
@@ -52,12 +51,12 @@ function Main() {
   const [coverProgress, setCoverProgress] = useState(null);
   const [coverMessage, setCoverMessage] = useState('');
   const cancelCovers = useRef(false);
-  const [results, setResults] = useState([]);
-  const [searching, setSearching] = useState(false);
-  const [searchError, setSearchError] = useState('');
+
+
+
   const [selected, setSelected] = useState(null);
   const [draft, setDraft] = useState(null);
-  const searchId = useRef(0);
+
   const selectedItem = library.find(x => x.id === selected);
   const svc=useServices(libraryRef,setNotice,id=>setSelected(id));
   const [pendingImport,setPendingImport]=useState(null);
@@ -176,23 +175,6 @@ function Main() {
       } : t)
     } : x),false,{label:`Progreso: ${item.title}`,event:{title:item.title,season:season.name,episode:watched,delta}});
   }
-  async function search() {
-    const token = ++searchId.current;
-    if (!query.trim()) {
-      setResults([]);
-      return;
-    }
-    setSearching(true);
-    setSearchError('');
-    try {
-      const media = await searchAnime(query);
-      if (token === searchId.current) setResults(media);
-    } catch {
-      if (token === searchId.current) setSearchError('No se pudo consultar AniList. Comprueba la conexión y vuelve a buscar.');
-    } finally {
-      if (token === searchId.current) setSearching(false);
-    }
-  }
   async function useMetadata(media, target) {
     const info = fromAniList(media);
     if (target) {
@@ -206,7 +188,7 @@ function Main() {
       if (await persist(next)) {
         setSelected(target);
         setTab('Biblioteca');
-        setResults([]);
+
       }
     } else {
       if (libraryRef.current.some(x => x.aniListId === info.aniListId || x.title.toLowerCase() === info.title.toLowerCase())) return Alert.alert('Ya está en tu biblioteca', 'Abre la ficha para actualizar sus datos.');
@@ -217,10 +199,10 @@ function Main() {
   function findCover(item) {
     setLinkTarget(item.id);
     setSelected(null);
-    setTab('Buscar');
+    setTab('Explorar');
     setQuery(item.title);
-    setResults([]);
-    setSearchError('');
+
+
   }
   async function exportBackup() {
     try {
@@ -330,9 +312,9 @@ function Main() {
     setOrganizeOpen,
     query,
     setQuery,
-    results,
-    searching,
-    searchError,
+
+
+
     selected,
     setSelected,
     selectedItem,
@@ -346,9 +328,9 @@ function Main() {
     coverMessage,
     cancelCovers,
     downloadCovers,
-    searchId,
-    setSearching,
-    setResults,
+
+
+
     edit,
     saveDraft,
     toggleFavorite,
@@ -356,7 +338,7 @@ function Main() {
     removeList,
     remove,
     episode,
-    search,
+
     useMetadata,
     findCover,
     exportBackup,

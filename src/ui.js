@@ -70,16 +70,18 @@ export function Sheet({
   title,
   onClose,
   children,
+  contentKey,
   scroll = true
 }) {
   const {C,s,prefs}=useAppearance();
   return <Modal visible={visible} animationType="slide" onRequestClose={onClose}><SafeAreaView style={s.safe}><View style={s.sheetHeader}><Text style={s.section}>{title}</Text><IconButton name="close" label={`Cerrar ${title}`} onPress={onClose} /></View><KeyboardAvoidingView style={{
         flex: 1
-      }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>{scroll ? <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>{children}</ScrollView> : children}</KeyboardAvoidingView></SafeAreaView></Modal>;
+      }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>{scroll ? <ScrollView key={contentKey} keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>{children}</ScrollView> : children}</KeyboardAvoidingView></SafeAreaView></Modal>;
 }
 export function Poster({
   item,
-  large = false
+  large = false,
+  style
 }) {
   const {C,s,prefs}=useAppearance();
   const [uri, setUri] = useState(item.coverImage);
@@ -113,7 +115,7 @@ export function Poster({
   };
   return uri && !failed ? <Image accessibilityLabel={`Portada de ${item.title}`} source={{
     uri
-  }} onError={onError} style={[s.poster, large && s.largePoster]} /> : <View style={[s.poster, s.placeholder, large && s.largePoster]}><Text style={s.placeholderText}>{item.title.slice(0, 1)}</Text></View>;
+  }} onError={onError} style={[s.poster, large && s.largePoster, style]} /> : <View style={[s.poster, s.placeholder, large && s.largePoster, style]}><Text style={s.placeholderText}>{(item.title||'Anime').slice(0, 1)}</Text></View>;
 }
 export function Card({
   item,

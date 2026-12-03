@@ -1,0 +1,4 @@
+import React from 'react';
+import {Text,TouchableOpacity,View} from 'react-native';
+import {Button,IconButton,useAppearance} from './ui';
+export default function RecentSearches({recent,onSelect}){const {s}=useAppearance();if(!recent.items.length&&!recent.error)return null;return <View style={{gap:8}}><Text style={s.section}>Búsquedas recientes</Text>{!!recent.error&&<Text style={s.error}>{recent.error}</Text>}{recent.items.map(term=><View style={s.row} key={term}><TouchableOpacity accessibilityRole="button" accessibilityLabel={`Buscar de nuevo: ${term}`} onPress={()=>onSelect(term)} style={{flex:1,paddingVertical:8}}><Text style={s.body}>{term}</Text></TouchableOpacity><IconButton name="close" label={`Quitar búsqueda: ${term}`} onPress={()=>recent.remove(term)}/></View>)}<Button secondary label="Borrar búsquedas recientes" onPress={recent.clear}/></View>;}

@@ -16,10 +16,11 @@ const native={View,Text,TouchableOpacity:Touch,Pressable:Touch,TextInput:primiti
   Modal:({visible,children})=>visible?React.createElement('div',{role:'dialog'},children):null,
   FlatList:({data,renderItem,ListHeaderComponent,ListEmptyComponent})=>React.createElement('div',null,ListHeaderComponent,data.length?data.map((item,index)=>React.createElement(React.Fragment,{key:item.id},renderItem({item,index}))):ListEmptyComponent),
   Switch:({value,accessibilityLabel})=>React.createElement('input',{type:'checkbox',defaultChecked:value,'aria-label':accessibilityLabel}),
-  useColorScheme:()=> 'dark',Linking:{openURL:async()=>{}},StyleSheet:{create:x=>x},Platform:{OS:'android'},Alert:{alert(){}},
+  PanResponder:{create:()=>({panHandlers:{}})},useWindowDimensions:()=>({width:360,height:800}),useColorScheme:()=> 'dark',Linking:{openURL:async()=>{}},StyleSheet:{create:x=>x},Platform:{OS:'android'},Alert:{alert(){}},
   Animated:{Value:class {constructor(value){this.value=value;}},View,timing:()=>({start(){}})} };
 Module._load=function(name,parent,isMain){
   if(name==='@react-native-community/datetimepicker')return {DateTimePickerAndroid:{open(){}}};
+  if(name==='@react-native-async-storage/async-storage')return {__esModule:true,default:{getItem:async()=>null,setItem:async()=>{}}};
   if(name==='react-native')return native;
   if(name==='react-native-safe-area-context')return{SafeAreaView:View,useSafeAreaInsets:()=>({top:0,bottom:0,left:0,right:0})};
   if(name==='expo-status-bar')return{StatusBar:()=>null};
@@ -53,7 +54,7 @@ test('Organizar contains all status filters, rating order, favorites and persona
   assert.match(html,/role="dialog"/);
 });
 test('premieres screen renders monthly calendar navigation',()=>{
-  const html=render({tab:'Estrenos'});assert.match(html,/Calendario de estrenos/);assert.match(html,/Mes anterior/);assert.match(html,/Mes siguiente/);assert.match(html,/Ver todo el mes/);
+  const Calendar=require('../src/Calendar').default;const html=renderToStaticMarkup(React.createElement(Calendar,{library,topInset:0,onOpen(){}}));assert.match(html,/Calendario de estrenos/);assert.match(html,/Mes anterior/);assert.match(html,/Mes siguiente/);assert.match(html,/Ver todo el mes/);
 });
 test('editor exposes favorite, personal lists and advance reminder choices',()=>{
   const html=render({draft:library[0],listText:'Para repetir'});
@@ -66,7 +67,7 @@ test('new options render interface preferences, official about version and persi
  const c=serviceController({inbox:[{id:'one',title:'Nueva temporada',body:'Estreno de ejemplo',at:Date.now(),readAt:null,type:'reminder'}]});
  const show=panel=>renderToStaticMarkup(React.createElement(ServiceSheets,{c,panel,setPanel(){}}));
  for(const label of ['Oscuro','Claro','Sistema','Muy grande','Compactas','Amplias'])assert.ok(show('interface').includes(label),label);
- assert.match(show('about'),/AnimeList 1.2.1/);assert.match(show('about'),/Android 6/);
+ assert.match(show('about'),/AnimeList 1.3.0/);assert.match(show('about'),/Android 7/);
  assert.match(show('notifications'),/1 sin leer/);assert.match(show('notifications'),/Nueva temporada/);
  assert.match(show('notificationSettings'),/Borrado automático/);assert.match(show('notificationSettings'),/No borrar/);assert.match(show('notificationSettings'),/no necesitas cuenta ni credencial/);assert.doesNotMatch(show('notificationSettings'),/Guardar conexión|Credencial de lectura/);assert.match(show('history'),/Deshacer acciones/);
 });
@@ -78,3 +79,7 @@ test('backup preview shows counts and requires a separate restore action',()=>{
  const html=renderToStaticMarkup(React.createElement(ImportPreview,{c}));assert.match(html,/4 series/);assert.match(html,/12 episodios vistos/);assert.match(html,/Reemplazar biblioteca con esta copia/);assert.match(html,/Cancelar importación/);
  const controls=renderToStaticMarkup(React.createElement(BackupControls,{c}));assert.match(controls,/Última copia creada/);assert.match(controls,/Diaria al abrir la app/);
 });
+test('Explore lives in bottom navigation and offers AniList categories above its search',()=>{const html=render({tab:'Explorar'});assert.match(html,/Explorar anime en AniList/);for(const label of ['En emisión','Calendario','Animes','Películas','Estrenos','Buscar en AniList','Filtros y orden de AniList','Horizontal en bucle'])assert.ok(html.includes(label),label);assert.ok(html.indexOf('En emisión')<html.indexOf('aria-label="Buscar en AniList"'));assert.doesNotMatch(html,/>Descubrir en AniList</);});
+test('horizontal library shows looping controls while keeping the collection count intact',()=>{const html=render({svc:{prefs:{...require('../src/preferences.cjs').DEFAULTS,libraryNavigation:'horizontal'},inbox:[],history:[],backups:[]}});assert.match(html,/Mi biblioteca/);assert.match(html,/Cambiar a vertical/);assert.match(html,/Serie anterior en bucle/);assert.match(html,/Serie siguiente en bucle/);assert.equal(library.length,1);});
+test('series details have previous/next controls and retain vertical season progress',()=>{const html=render({selectedItem:library[0]});assert.match(html,/Ficha anterior/);assert.match(html,/Ficha siguiente/);assert.match(html,/Temporadas y episodios/);assert.match(html,/3 \/ 12 episodios/);});
+test('recent searches expose repeat, individual removal and clear controls',()=>{const Recent=require('../src/RecentSearches').default;const html=renderToStaticMarkup(React.createElement(Recent,{recent:{items:['Naruto'],error:'',remove(){},clear(){}},onSelect(){}}));assert.match(html,/Buscar de nuevo: Naruto/);assert.match(html,/Quitar búsqueda: Naruto/);assert.match(html,/Borrar búsquedas recientes/);});

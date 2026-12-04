@@ -6,7 +6,7 @@ function fileKey(url) {
 }
 function createCoverCache({ storage, fs, directory, maxBytes = 150*1024*1024 }) {
   let manifest, loading, queue = Promise.resolve();
-  const pending = new Map();
+  const pending = new Map(), lookups=new Map();
   async function load() {
     if (manifest) return manifest;
     if (!loading) loading = (async () => {
@@ -18,11 +18,10 @@ function createCoverCache({ storage, fs, directory, maxBytes = 150*1024*1024 }) 
     })();
     return loading;
   }
-  async function get(url) {
-    const data = await load(); const entry = data[url];
-    if (!entry || entry.file !== fileKey(url)) return null;
-    const uri = directory+entry.file;
-    return (await fs.getInfoAsync(uri)).exists ? uri : null;
+  function get(url){
+    if(lookups.has(url))return lookups.get(url);
+    const job=(async()=>{const data=await load(),entry=data[url];if(!entry||entry.file!==fileKey(url))return null;const uri=directory+entry.file;return (await fs.getInfoAsync(uri)).exists?uri:null;})();
+    lookups.set(url,job);job.then(()=>lookups.delete(url),()=>lookups.delete(url));return job;
   }
   function cache(url) {
     if (!/^https:\/\//.test(url || '')) return Promise.resolve(null);

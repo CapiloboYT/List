@@ -1,3 +1,4 @@
+const {normalizeItem}=require('./library.cjs');
 const KEY='@animelist/history_v1';
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 function changes(before,after){
@@ -12,7 +13,7 @@ function undo(current,entry){
 }
 function createHistory(storage,changed=()=>{}){
   let data,queue=Promise.resolve();
-  function write(fn){const job=queue.then(async()=>{if(!data){const raw=await storage.getItem(KEY);data=raw?JSON.parse(raw):[];if(!Array.isArray(data))throw Error('El historial local no es válido.');}const next=fn(data);await storage.setItem(KEY,JSON.stringify(next));data=next;changed(data);return data;});queue=job.catch(()=>{});return job;}
+  function write(fn){const job=queue.then(async()=>{if(!data){const raw=await storage.getItem(KEY);const parsed=raw?JSON.parse(raw):[];if(!Array.isArray(parsed))throw Error('El historial local no es válido.');data=parsed.map(entry=>{if(!Array.isArray(entry.changes))throw Error('El historial local no es válido.');return {...entry,changes:entry.changes.map(change=>({...change,before:change.before?normalizeItem(change.before,0):null,after:change.after?normalizeItem(change.after,0):null}))};});}const next=fn(data);await storage.setItem(KEY,JSON.stringify(next));data=next;changed(data);return data;});queue=job.catch(()=>{});return job;}
   return {load:()=>write(x=>x),record:(before,after,label,event=null)=>write(items=>{
     const diff=changes(before,after);if(!diff.length)return items;
     return [{id:`${Date.now()}-${Math.random().toString(36).slice(2)}`,at:Date.now(),label,changes:diff,event},...items].slice(0,20);

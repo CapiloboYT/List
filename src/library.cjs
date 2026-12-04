@@ -23,6 +23,7 @@ function normalizeItem(raw, index) {
   const date = text(next.date);
   return { id: text(raw.id) || `import-${index}`, title: raw.title.trim(), genre: text(raw.genre, 'Sin clasificar'),
     status: STATUSES.includes(raw.status) ? raw.status : 'Pendiente',
+    addedAt: Number.isFinite(raw.addedAt)&&raw.addedAt>0?raw.addedAt:0,
     score: Number.isFinite(score) && score != null ? Math.max(0, Math.min(10, score)) : null,
     source: text(raw.source, 'Manual'), aniListId: Number.isInteger(raw.aniListId) ? raw.aniListId : null,
     coverImage: /^https:\/\//.test(text(raw.coverImage)) ? raw.coverImage : '',
@@ -110,7 +111,7 @@ function plainText(html) {
   return text(html).replace(/<br\s*\/?\s*>/gi, '\n').replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").trim();
 }
 function fromAniList(media) {
-  return normalizeItem({ id: uid(), title: media.title.english || media.title.romaji || media.title.native,
+  return normalizeItem({ id: uid(), addedAt:Date.now(), title: media.title.english || media.title.romaji || media.title.native,
     genre: (media.genres || []).slice(0, 3).join(' / '), source: 'AniList', aniListId: media.id,
     coverImage: media.coverImage?.large, synopsis: plainText(media.description), totalEpisodes: media.episodes }, 0);
 }

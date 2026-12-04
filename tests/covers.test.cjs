@@ -38,3 +38,4 @@ test('non-HTTPS URLs and unsafe manifest paths are ignored',async()=>{
   assert.equal(await f.cache.get(url),null);assert.equal(await f.cache.cache('file:///private'),null);
   assert.match(fileKey(url),/^[a-f0-9]+-[a-f0-9]+-\d+\.img$/);
 });
+test('same cover shown in multiple category rows shares one file lookup, but later missing files are detected',async()=>{const url='https://example.com/a.jpg';let exists=true,reads=0;const cache=createCoverCache({storage:{getItem:async()=>JSON.stringify({[url]:{file:fileKey(url),bytes:10}}),setItem:async()=>{}},directory:'file:///covers/',fs:{getInfoAsync:async()=>{reads++;await new Promise(r=>setTimeout(r,5));return {exists};}}});await Promise.all(Array.from({length:12},()=>cache.get(url)));assert.equal(reads,1);exists=false;assert.equal(await cache.get(url),null);assert.equal(reads,2);});

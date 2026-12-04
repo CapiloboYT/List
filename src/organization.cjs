@@ -23,17 +23,17 @@ function availableLists(library) {
   for (const item of library) for (const name of item.lists || []) if (!found.has(fold(name))) found.set(fold(name), name);
   return [...found.values()].sort((a,b) => a.localeCompare(b, 'es'));
 }
-function filterLibrary(library, { status = 'Todos', genre = ALL_GENRES, query = '', sort = 'alpha', favoriteOnly = false, list = null } = {}) {
-  return library.filter(x => (status === 'Todos' || x.status === status) &&
-    (genre === ALL_GENRES || splitGenres(x.genre).some(g => fold(g) === fold(genre))) &&
-    (!favoriteOnly || x.favorite) && (!list || (x.lists || []).some(name => fold(name) === fold(list))) &&
-    fold(x.title).includes(fold(query))).sort((a,b) => {
-      if (sort === 'score') {
-        const scoreA = typeof a.score === 'number' && Number.isFinite(a.score) ? a.score : -1;
-        const scoreB = typeof b.score === 'number' && Number.isFinite(b.score) ? b.score : -1;
-        if (scoreA !== scoreB) return scoreB - scoreA;
-      }
-      return a.title.localeCompare(b.title, 'es');
-    });
+const titleCache=new WeakMap(),collator=new Intl.Collator('es');
+function titleKey(item){const cached=titleCache.get(item);if(cached?.title===item.title)return cached.key;const key=fold(item.title);titleCache.set(item,{title:item.title,key});return key;}
+function episodeTotal(item){return item.seasons.every(s=>Number.isFinite(s.totalEpisodes))?item.seasons.reduce((n,s)=>n+s.totalEpisodes,0):null;}
+function filterLibrary(library,{status='Todos',genre=ALL_GENRES,query='',sort='alpha',favoriteOnly=false,list=null}={}){
+ const search=fold(query);
+ const result=library.filter(x=>(status==='Todos'||x.status===status)&&(genre===ALL_GENRES||splitGenres(x.genre).some(g=>fold(g)===fold(genre)))&&(!favoriteOnly||x.favorite)&&(!list||(x.lists||[]).some(name=>fold(name)===fold(list)))&&titleKey(x).includes(search));
+ const counts=sort==='episodesDesc'||sort==='episodesAsc'?new Map(result.map(x=>[x,episodeTotal(x)])):null;
+ return result.sort((a,b)=>{if(sort==='score'){const aa=a.score??-1,bb=b.score??-1;if(aa!==bb)return bb-aa;}
+  if(sort==='newest'||sort==='oldest'){const aa=a.addedAt||0,bb=b.addedAt||0;if(!aa!==!bb)return aa?-1:1;if(aa!==bb)return sort==='newest'?bb-aa:aa-bb;}
+  if(counts){const aa=counts.get(a),bb=counts.get(b);if((aa==null)!==(bb==null))return aa==null?1:-1;if(aa!==bb)return sort==='episodesDesc'?bb-aa:aa-bb;}
+  return collator.compare(a.title,b.title);
+ });
 }
-module.exports = { ALL_GENRES, splitGenres, availableGenres, availableLists, filterLibrary };
+module.exports={ALL_GENRES,splitGenres,availableGenres,availableLists,filterLibrary,episodeTotal};

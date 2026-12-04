@@ -105,7 +105,8 @@ function Main() {
     locked.current = true;
     setBusy(true);
     try {
-      next=next.map((x,i)=>normalizeItem(x,i));
+      const known=new Set(libraryRef.current);
+      next=next.map((x,i)=>known.has(x)?x:normalizeItem(x,i));
       const before=libraryRef.current;
       if(restoring)await svc.createBackup(encode(before),'before-restore');
       if (restoring) await restoreLibrary(AsyncStorage, next);else await writer.current(next);
@@ -126,7 +127,7 @@ function Main() {
   function edit(item) {
     const value = JSON.parse(JSON.stringify(item || normalizeItem({
       id: uid(),
-      title: 'Nueva serie'
+      title: 'Nueva serie', addedAt:Date.now()
     }, 0)));
     if(!item)value.nextSeason.time=svc.prefsRef.current.defaultReminderTime;
     setDraft(value);

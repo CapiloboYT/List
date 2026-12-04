@@ -1,11 +1,10 @@
 const KEY = '@animelist/preferences_v1';
-const DEFAULTS = { theme: 'dark', textScale: 1, cardDensity: 'comfortable', libraryNavigation: 'vertical', defaultReminderTime: '09:00', retentionDays: 30, autoBackup: false, backupFrequency: 'changes', backupKeep: 10, backupFolder: null, checkUpdates: true };
+const DEFAULTS = { theme: 'dark', textScale: 1, cardDensity: 'comfortable', defaultReminderTime: '09:00', retentionDays: 30, autoBackup: false, backupFrequency: 'changes', backupKeep: 10, backupFolder: null, checkUpdates: true };
 function normalizePreferences(raw={}) {
   return {
     theme: ['dark','light','system'].includes(raw.theme) ? raw.theme : DEFAULTS.theme,
     textScale: [0.9,1,1.15,1.3].includes(raw.textScale) ? raw.textScale : 1,
     cardDensity: ['compact','comfortable'].includes(raw.cardDensity) ? raw.cardDensity : 'comfortable',
-    libraryNavigation: raw.libraryNavigation==='horizontal'?'horizontal':'vertical',
     defaultReminderTime: /^([01]\d|2[0-3]):[0-5]\d$/.test(raw.defaultReminderTime || '') ? raw.defaultReminderTime : '09:00',
     retentionDays: raw.retentionDays === null ? null : Number.isInteger(raw.retentionDays) && raw.retentionDays >= 1 && raw.retentionDays <= 3650 ? raw.retentionDays : 30,
     autoBackup: raw.autoBackup === true,

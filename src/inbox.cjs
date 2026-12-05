@@ -12,7 +12,7 @@ function nativeEntry(notification) {
   if(!r?.identifier)return null;
   const planned=Number(r.content?.data?.time);
   const at=Number.isFinite(planned)&&planned>0?planned:Number(notification.date)||Date.now();
-  return {id:`reminder:${r.identifier}:${at}`,title:r.content?.title||'Recordatorio de AnimeList',body:r.content?.body||'',at,readAt:null,type:'reminder',seriesId:r.content?.data?.seriesId||null};
+  return {id:`reminder:${r.identifier}:${at}`,title:r.content?.title||'Recordatorio de AnimeList',body:r.content?.body||'',at,readAt:null,type:'reminder',scope:r.content?.data?.scope||'guest',seriesId:r.content?.data?.seriesId||null};
 }
 function createInbox(storage, { retention=()=>30, changed=()=>{} }={}) {
   let state,queue=Promise.resolve();

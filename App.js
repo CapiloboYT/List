@@ -18,6 +18,7 @@ import {AppearanceProvider} from './src/ui';
 import {ImportPreview} from './src/ServiceSheets';
 import {inspectBackup} from './src/backups.cjs';
 import {undo} from './src/history.cjs';
+import useCloud,{accountVault} from './src/useCloud';
 const confirm = (title, body) => new Promise(resolve => Alert.alert(title, body, [{
   text: 'Cancelar',
   style: 'cancel',
@@ -59,6 +60,9 @@ function Main() {
 
   const selectedItem = library.find(x => x.id === selected);
   const svc=useServices(libraryRef,setNotice,id=>setSelected(id));
+  const cloud=useCloud(loaded,libraryRef,{applyAccount,recoverActive,applyCloud:items=>persist(items,true,{fromCloud:true})});
+  async function recoverActive(){const owner=await accountVault.owner();if(svc.scopeRef.current!==owner)await svc.changeScope();const raw=await AsyncStorage.getItem('@animelist/library_v2');if(raw)showLibrary(decode(raw));}
+  async function applyAccount(owner,items){if(locked.current)throw Error('Network: guardado en curso.');locked.current=true;setBusy(true);try{await accountVault.swap(owner,libraryRef.current,items);await svc.changeScope();showLibrary(items);setSelected(null);setDraft(null);setQuery('');setLinkTarget(null);setNotice('');setPendingImport(null);resetOrganization();await syncReminders(items);}finally{locked.current=false;setBusy(false);}}
   const [pendingImport,setPendingImport]=useState(null);
   async function undoLast(){const entry=svc.historyRef.current[0];if(!entry)return;try{const next=undo(libraryRef.current,entry);if(await persist(next,false,{undo:true}))await svc.popHistory(entry.id);}catch(e){Alert.alert('No se pudo deshacer',e.message);}}
   async function previewStoredBackup(item){try{setPendingImport({...inspectBackup(await FileSystem.readAsStringAsync(item.uri)),name:item.name});}catch(e){Alert.alert('Copia no disponible',e.message);}}
@@ -79,6 +83,7 @@ function Main() {
     setLoadError('');
     setLoaded(false);
     try {
+      await accountVault.recover();
       await svc.initialize();
       const result = await loadLibrary(AsyncStorage, initialAnime);
       showLibrary(result.library);
@@ -93,7 +98,7 @@ function Main() {
   useEffect(() => {
     load();
     const sub = AppState.addEventListener('change', state => {
-      if (state === 'active' && loadedRef.current) {syncReminders(libraryRef.current);svc.refresh().catch(()=>{});}
+      if (state === 'active' && loadedRef.current && !cloud.busyRef.current) {syncReminders(libraryRef.current);svc.refresh().catch(()=>{});}
     });
     return () => {
       sub.remove();
@@ -101,7 +106,7 @@ function Main() {
     };
   }, []);
   async function persist(next, restoring = false, meta = {}) {
-    if (locked.current) return false;
+    if (locked.current||(!meta.fromCloud&&cloud.busyRef.current)) return false;
     locked.current = true;
     setBusy(true);
     try {
@@ -115,6 +120,7 @@ function Main() {
       setLoadError('');
       await syncReminders(next);
       await svc.afterChange(before,next,{...meta,restoring});
+      if(!meta.fromCloud)cloud.changed();
       return true;
     } catch (e) {
       Alert.alert('No se pudo guardar', `La operación no se ha completado. ${e.message}`);
@@ -292,10 +298,12 @@ function Main() {
     setCoverMessage(done - failed + ' portada(s) disponible(s) sin conexión.' + (failed ? ' ' + failed + ' no se pudieron guardar; puedes reintentar.' : '') + (cancelCovers.current ? ' Descarga detenida.' : '') + (!urls.length ? ' Vincula primero las fichas con AniList.' : ''));
   }
   if (!loaded) return <AppearanceProvider prefs={svc.prefs}><SafeAreaView style={s.safe}><View style={s.content}><Text style={s.brand}>ANIMELIST</Text>{loadError ? <><Text style={s.error}>{loadError}</Text><Button label="Reintentar" onPress={load} /><Button label="Importar copia" onPress={importBackup} /><Button label="Recuperar copia local" onPress={recover} /></> : <ActivityIndicator color={C.purple} />}</View><ImportPreview c={{pendingImport,setPendingImport,library,busy,applyImport}}/></SafeAreaView></AppearanceProvider>;
-  return <AppearanceProvider prefs={svc.prefs}><Home c={{
+  if(loaded&&['boot','switching','locked'].includes(cloud.phase))return <SafeAreaView style={s.safe}><View style={s.content}><Text style={s.heading}>Abriendo tu biblioteca</Text>{cloud.phase==='locked'?<><Text style={s.error}>{cloud.error||'No se pudo abrir la sesión de forma segura.'}</Text><Button label="Reintentar sesión" onPress={()=>cloud.retry().catch(()=>{})}/><Button secondary label="Volver al modo local" onPress={async()=>{if(await confirm('Volver al modo local','Se cerrará la sesión guardada en este dispositivo. Las bibliotecas locales se conservan separadas por cuenta.'))cloud.goLocal().catch(()=>{});}}/></>:<ActivityIndicator color={C.purple}/>}</View></SafeAreaView>;
+  return <AppearanceProvider prefs={svc.prefs}><Home key={svc.scope} c={{
+    cloud,scope:svc.scope,
     svc,pendingImport,setPendingImport,applyImport,previewStoredBackup,undoLast,
     library,
-    busy,
+    busy:busy||cloud.busy,
     notice,
     setNotice,
     tab,

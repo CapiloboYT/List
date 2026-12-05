@@ -78,7 +78,7 @@ export default function Home({
     syncReminders,
     libraryRef
   } = c;
-  const localRecent=useRecents(LIBRARY_KEY);
+  const localRecent=useRecents(c.scope&&c.scope!=='guest'?`${LIBRARY_KEY}:scope:${c.scope}`:LIBRARY_KEY);
   const [exploreVisited,setExploreVisited]=useState(false);
   useEffect(()=>{if(tab==='Explorar')setExploreVisited(true);},[tab]);
   const [panel,setPanel]=useState(null);
@@ -87,6 +87,7 @@ export default function Home({
   const [copiesOpen, setCopiesOpen] = useState(false);
   const [localSearchOpen, setLocalSearchOpen] = useState(false);
   const [profileOpen,setProfileOpen]=useState(false);
+  useEffect(()=>{if(c.cloud?.choice||c.cloud?.conflict||c.cloud?.recovery)setProfileOpen(true);},[c.cloud?.choice,c.cloud?.conflict,c.cloud?.recovery]);
   const [localSortOpen,setLocalSortOpen]=useState(false);
   const [localSort,setLocalSort]=useState('alpha');
   const positions=useRef(new Map()),positionKey=useRef('');
@@ -145,7 +146,7 @@ export default function Home({
   const criteria=JSON.stringify([filter,genreFilter,sort,favoriteOnly,listFilter]);
   if(positionKey.current!==criteria){positions.current.clear();positionKey.current=criteria;}
   const renderRow=useCallback(({item})=><StreamRow row={item} positionPrefix={criteria} positions={positions} onOpen={setSelected} onFavorite={favoriteAction} onResume={resumeAction} busy={busy}/>,[setSelected,favoriteAction,resumeAction,busy,criteria]);
-  const exploreController=useMemo(()=>({library,busy,query,setQuery,linkTarget,setLinkTarget,setSelected,useMetadata:metadataAction}),[library,busy,query,setQuery,linkTarget,setLinkTarget,setSelected,metadataAction]);
+  const exploreController=useMemo(()=>({library,busy,query,setQuery,linkTarget,setLinkTarget,setSelected,useMetadata:metadataAction,scope:c.scope}),[library,busy,query,setQuery,linkTarget,setLinkTarget,setSelected,metadataAction,c.scope]);
   const topInset = headerHeight + 12;
   const summary = [filter !== 'Todos' && filter, genreFilter !== ALL_GENRES && genreFilter, favoriteOnly && 'Favoritos', listFilter].filter(Boolean).join(' · ');
   const patchPremiere = changes => setDraft(value => ({
@@ -301,7 +302,7 @@ export default function Home({
             true: C.purple
           }} /></View><Button label={busy ? 'Guardando…' : 'Guardar cambios'} disabled={busy} onPress={saveDraft} /><Button secondary disabled={busy} label="Cancelar" onPress={() => setDraft(null)} /></>}</Sheet>
   <LibrarySort visible={localSortOpen} value={localSort} onClose={()=>setLocalSortOpen(false)} onSelect={value=>{setLocalSort(value);setLocalSortOpen(false);}}/>
-  <Profile visible={profileOpen} library={library} onClose={()=>setProfileOpen(false)} onBackups={()=>{setProfileOpen(false);setCopiesOpen(true);}}/>
+  <Profile cloud={c.cloud} visible={profileOpen} library={library} onClose={()=>setProfileOpen(false)} onBackups={()=>{setProfileOpen(false);setCopiesOpen(true);}}/>
   <ServiceSheets c={c} panel={panel} setPanel={setPanel}/>
   </SafeAreaView>;
 }

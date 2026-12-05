@@ -8,8 +8,8 @@ import { nativeEntry } from './inbox.cjs';
 import { fetchPublicRelease } from './updates.cjs';
 export const TOKEN_KEY='animelist.github.readonly';
 const native=Platform.OS!=='web';
-export function backupService(changed){
-  return createBackups(AsyncStorage,{
+export function backupService(changed,storage=AsyncStorage){
+  return createBackups(storage,{
     save:async(raw,name,folder)=>{
       if(!native)throw Error('Las copias de archivos están disponibles en Android.');
       if(folder){const uri=await FileSystem.StorageAccessFramework.createFileAsync(folder,name,'application/json');await FileSystem.writeAsStringAsync(uri,raw);return uri;}

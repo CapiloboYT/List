@@ -7,13 +7,14 @@ import {browseAnime,fetchAiringDay} from './api';
 import {localDateKey} from './collection.cjs';
 import Calendar from './Calendar';
 import useRecents from './useRecents';
+import {KEY as RECENT_KEY} from './recents.cjs';
 import RecentSearches from './RecentSearches';
 const CATEGORIES=['En emisión','Calendario','Animes','Películas','Estrenos'];
 function PosterTile({media,onPress}){const {C,s}=useAppearance();return <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Ver ${media.title.english||media.title.romaji||media.title.native}`} onPress={onPress} style={{gap:7}}><Poster item={{id:`anilist-${media.id}`,coverImage:media.coverImage?.large,title:media.title.english||media.title.romaji||media.title.native}} large style={{width:'100%',height:undefined,aspectRatio:2/3}}/><Text style={s.cardTitle} numberOfLines={2}>{media.title.english||media.title.romaji||media.title.native}</Text><Text style={s.muted}>{media.format==='MOVIE'?'Película':media.format} · {media.startDate?.year||'Año por confirmar'}</Text>{media._airing&&<Text style={{color:C.purple,fontSize:13}}>Ep. {media._airing.episode} · {new Date(media._airing.at*1000).toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'})}</Text>}</TouchableOpacity>;}
 export default memo(function Explore({c,onScroll,topInset}){
  const {C,s}=useAppearance(),{width}=useWindowDimensions(),columns=width>=600?3:2;
  const [category,setCategory]=useState(c.linkTarget?'Animes':'En emisión'),[applied,setApplied]=useState(EMPTY),[draft,setDraft]=useState(EMPTY),[filterOpen,setFilterOpen]=useState(false),[filterError,setFilterError]=useState(''),[preview,setPreview]=useState(null),[submitted,setSubmitted]=useState(c.query||''),[day,setDay]=useState(localDateKey(new Date()));
- const [page,setPage]=useState({items:[],loading:true,error:'',hasNext:false,page:0}),recent=useRecents(),pager=useRef(null);
+ const [page,setPage]=useState({items:[],loading:true,error:'',hasNext:false,page:0}),recent=useRecents(c.scope&&c.scope!=='guest'?`${RECENT_KEY}:scope:${c.scope}`:RECENT_KEY),pager=useRef(null);
  if(!pager.current)pager.current=createPager(options=>options.category==='Calendario'?fetchAiringDay(options):browseAnime(options),setPage);
  const signature=JSON.stringify({category,filters:applied,search:submitted,date:day});
  useEffect(()=>{if(category!=='Estrenos')pager.current.reset({category,filters:applied,search:submitted,date:day});else pager.current.dispose();return()=>pager.current.dispose();},[signature]);
